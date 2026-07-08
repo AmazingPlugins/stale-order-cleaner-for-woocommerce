@@ -1,0 +1,197 @@
+/* Stale Order Cleaner Admin Styles */
+
+.soc-wrap {
+  max-width: 960px;
+}
+
+.soc-subtitle {
+  color: #646970;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+/* Cards */
+.soc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.soc-card {
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+
+.soc-card-total {
+  border-left: 4px solid #2271b1;
+}
+
+.soc-card-pending {
+  border-left: 4px solid #f0ad4e;
+}
+
+.soc-card-failed {
+  border-left: 4px solid #d63638;
+}
+
+.soc-card-cancelled {
+  border-left: 4px solid #787c82;
+}
+
+.soc-card-draft {
+  border-left: 4px solid #8c8f94;
+}
+
+.soc-card-trash {
+  border-left: 4px solid #646970;
+}
+
+.soc-card-number {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #1d2327;
+}
+
+.soc-card-label {
+  display: block;
+  font-size: 12px;
+  color: #646970;
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Scan box */
+.soc-scan-box {
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+
+.soc-scan-box h2 {
+  margin-top: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.soc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.soc-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.soc-filter-group > strong {
+  font-size: 13px;
+  color: #50575e;
+  margin-bottom: 2px;
+}
+
+.soc-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.soc-checkbox input[type="checkbox"] {
+  margin: 0;
+}
+
+.soc-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.soc-btn-scan {
+  min-width: 130px;
+}
+
+.soc-btn-delete {
+  min-width: 130px;
+}
+
+/* Loading */
+.soc-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.soc-loading .spinner {
+  float: none;
+  margin: 0;
+  visibility: visible;
+}
+
+/* Results */
+.soc-results {
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+
+.soc-results h2 {
+  margin-top: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.soc-result-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #edfaef;
+  border: 1px solid #68de7c;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a7a2e;
+}
+
+.soc-result-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #f6f7f7;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #50575e;
+}
+
+.soc-result-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fcf0f1;
+  border: 1px solid #e65054;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #8a2424;
+}
