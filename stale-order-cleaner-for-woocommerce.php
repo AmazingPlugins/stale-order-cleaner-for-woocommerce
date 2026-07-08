@@ -77,9 +77,15 @@ final class Stale_Order_Cleaner {
 	 * Define plugin constants.
 	 */
 	private function define_constants() {
-		define( 'SOC_PLUGIN_DIR', plugin_dir_path( self::FILE ) );
-		define( 'SOC_PLUGIN_URL', plugin_dir_url( self::FILE ) );
-		define( 'SOC_VERSION', self::VERSION );
+		if ( ! defined( 'SOC_PLUGIN_DIR' ) ) {
+			define( 'SOC_PLUGIN_DIR', plugin_dir_path( self::FILE ) );
+		}
+		if ( ! defined( 'SOC_PLUGIN_URL' ) ) {
+			define( 'SOC_PLUGIN_URL', plugin_dir_url( self::FILE ) );
+		}
+		if ( ! defined( 'SOC_VERSION' ) ) {
+			define( 'SOC_VERSION', self::VERSION );
+		}
 	}
 
 	/**

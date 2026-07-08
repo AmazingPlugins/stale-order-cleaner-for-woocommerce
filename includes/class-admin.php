@@ -40,7 +40,7 @@ class SOC_Admin {
 	 * Register submenu under WooCommerce.
 	 */
 	public function add_admin_menu() {
-		add_submenu_page(
+		return add_submenu_page(
 			'woocommerce',
 			__( 'Order Cleaner', 'stale-order-cleaner' ),
 			__( 'Order Cleaner', 'stale-order-cleaner' ),
