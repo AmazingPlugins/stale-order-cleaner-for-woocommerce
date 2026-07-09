@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Admin handler — registers menu, enqueues assets, renders page.
+ * Admin handler - registers menu, enqueues assets, renders page.
  */
 class SOC_Admin {
 

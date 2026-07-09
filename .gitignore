@@ -1,1 +1,6 @@
-*.log\n.DS_Store\n.vscode/\nnode_modules/
+*.log
+.DS_Store
+.vscode/
+node_modules/
+vendor/
+.phpunit.result.cache

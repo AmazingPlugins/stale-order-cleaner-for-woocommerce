@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Core cleaner class — scans, counts, and safely deletes stale orders.
+ * Core cleaner class - scans, counts, and safely deletes stale orders.
  */
 class SOC_Cleaner {
 
