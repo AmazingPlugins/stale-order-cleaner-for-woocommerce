@@ -8,23 +8,23 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Find and delete stale WooCommerce orders — pending, failed, cancelled, draft, and trashed — in one click. Declutter your orders table.
+Find and delete stale WooCommerce orders - pending, failed, cancelled, draft, and trashed - in one click. Declutter your orders table.
 
 == Description ==
 
-If you've been running a WooCommerce store for a while, your orders table is probably full of junk — pending payments that never arrived, failed orders, cancelled carts, and trashed records. This plugin helps you clean it up safely.
+If you've been running a WooCommerce store for a while, your orders table is probably full of junk - pending payments that never arrived, failed orders, cancelled carts, and trashed records. This plugin helps you clean it up safely.
 
 **No more scrolling through hundreds of dead orders to find the real ones.**
 
 = Features =
 
-* **Summary dashboard** — See how many stale orders you have, broken down by status, right on the plugin page.
-* **Smart filters** — Filter by order status (Pending, Failed, Cancelled, Draft, Trashed) and minimum age (7, 14, 30, 60, 90, 180, or 365 days).
-* **Dry-run scan** — Preview exactly which orders match your filters before deleting anything.
-* **Bulk delete** — Permanently remove matching orders with one click.
-* **100% safe** — Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
-* **HPOS compatible** — Works with both legacy WooCommerce order tables and High-Performance Order Storage.
-* **Free, no ads, no upsells** — Just a clean, useful tool.
+* **Summary dashboard** - See how many stale orders you have, broken down by status, right on the plugin page.
+* **Smart filters** - Filter by order status (Pending, Failed, Cancelled, Draft, Trashed) and minimum age (7, 14, 30, 60, 90, 180, or 365 days).
+* **Dry-run scan** - Preview exactly which orders match your filters before deleting anything.
+* **Bulk delete** - Permanently remove matching orders with one click.
+* **100% safe** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
+* **HPOS compatible** - Works with both legacy WooCommerce order tables and High-Performance Order Storage.
+* **Free, no ads, no upsells** - Just a clean, useful tool.
 
 = Who needs this? =
 
@@ -50,7 +50,7 @@ Pending Payment, Failed, Cancelled, Draft, and Trashed. It will never touch Comp
 
 = Can I undo a deletion? =
 
-No — deleted orders are permanently removed. Always use the Scan button first to preview which orders will be deleted.
+No - deleted orders are permanently removed. Always use the Scan button first to preview which orders will be deleted.
 
 = Does this work with HPOS (High-Performance Order Storage)? =
 
