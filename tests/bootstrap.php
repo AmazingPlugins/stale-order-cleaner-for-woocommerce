@@ -76,26 +76,26 @@ if ( ! function_exists( 'wp_create_nonce' ) ) {
 
 if ( ! function_exists( 'check_ajax_referer' ) ) {
 	function check_ajax_referer( $action, $query_arg = false, $die = true ) {
-		return ! isset( $GLOBALS['soc_test_nonce_ok'] ) || $GLOBALS['soc_test_nonce_ok'];
+		return ! isset( $GLOBALS['soclean_test_nonce_ok'] ) || $GLOBALS['soclean_test_nonce_ok'];
 	}
 }
 
 if ( ! function_exists( 'wp_verify_nonce' ) ) {
 	function wp_verify_nonce( $nonce, $action = -1 ) {
-		return ( ! isset( $GLOBALS['soc_test_nonce_ok'] ) || $GLOBALS['soc_test_nonce_ok'] ) ? 1 : false;
+		return ( ! isset( $GLOBALS['soclean_test_nonce_ok'] ) || $GLOBALS['soclean_test_nonce_ok'] ) ? 1 : false;
 	}
 }
 
 if ( ! function_exists( 'wp_cache_flush_runtime' ) ) {
 	function wp_cache_flush_runtime() {
-		$GLOBALS['soc_test_cache_flushes'] = ( $GLOBALS['soc_test_cache_flushes'] ?? 0 ) + 1;
+		$GLOBALS['soclean_test_cache_flushes'] = ( $GLOBALS['soclean_test_cache_flushes'] ?? 0 ) + 1;
 		return true;
 	}
 }
 
 if ( ! function_exists( 'wp_cache_supports' ) ) {
 	function wp_cache_supports( $feature ) {
-		return ! isset( $GLOBALS['soc_test_cache_supports'] ) || $GLOBALS['soc_test_cache_supports'];
+		return ! isset( $GLOBALS['soclean_test_cache_supports'] ) || $GLOBALS['soclean_test_cache_supports'];
 	}
 }
 
@@ -105,7 +105,7 @@ if ( ! function_exists( 'nocache_headers' ) ) {
 
 if ( ! function_exists( 'current_user_can' ) ) {
 	function current_user_can( $capability ) {
-		return ! isset( $GLOBALS['soc_test_can'] ) || $GLOBALS['soc_test_can'];
+		return ! isset( $GLOBALS['soclean_test_can'] ) || $GLOBALS['soclean_test_can'];
 	}
 }
 
@@ -255,13 +255,13 @@ if ( ! function_exists( 'selected' ) ) {
 
 if ( ! function_exists( 'wp_send_json_success' ) ) {
 	function wp_send_json_success( $data = null ) {
-		throw new SOC_Test_Exit( json_encode( array( 'success' => true, 'data' => $data ) ) );
+		throw new Soclean_Test_Exit( json_encode( array( 'success' => true, 'data' => $data ) ) );
 	}
 }
 
 if ( ! function_exists( 'wp_send_json_error' ) ) {
 	function wp_send_json_error( $data = null ) {
-		throw new SOC_Test_Exit( json_encode( array( 'success' => false, 'data' => $data ) ) );
+		throw new Soclean_Test_Exit( json_encode( array( 'success' => false, 'data' => $data ) ) );
 	}
 }
 
@@ -349,7 +349,7 @@ class WC_Order {
 	}
 
 	public function get_date_created() {
-		return new SOC_Test_Date();
+		return new Soclean_Test_Date();
 	}
 
 	public function get_billing_first_name() {
@@ -404,7 +404,7 @@ if ( ! function_exists( 'wc_get_order' ) ) {
 /**
  * Minimal stand-in for WC_DateTime.
  */
-class SOC_Test_Date {
+class Soclean_Test_Date {
 	public function date_i18n( $format = '' ) {
 		return '2026-01-15';
 	}
@@ -496,7 +496,7 @@ class WC_Order_Query {
 /**
  * Exception to catch wp_send_json_* in tests.
  */
-class SOC_Test_Exit extends RuntimeException {
+class Soclean_Test_Exit extends RuntimeException {
 	public $json;
 
 	public function __construct( $json ) {
@@ -513,7 +513,7 @@ class SOC_Test_Exit extends RuntimeException {
 spl_autoload_register(
 	function ( $class ) {
 		// Load plugin classes.
-		$prefixes = array( 'SOC_' );
+		$prefixes = array( 'SOCLEAN_' );
 		foreach ( $prefixes as $prefix ) {
 			if ( strncmp( $class, $prefix, strlen( $prefix ) ) === 0 ) {
 				$file = __DIR__ . '/../includes/class-' . strtolower( str_replace( '_', '-', $class ) ) . '.php';
@@ -526,14 +526,14 @@ spl_autoload_register(
 );
 
 // Define plugin constants directly for testing.
-define( 'SOC_PLUGIN_DIR', __DIR__ . '/../' );
-define( 'SOC_PLUGIN_URL', 'http://example.com/wp-content/plugins/stale-order-cleaner/' );
-define( 'SOC_VERSION', '1.0.0' );
+define( 'SOCLEAN_PLUGIN_DIR', __DIR__ . '/../' );
+define( 'SOCLEAN_PLUGIN_URL', 'http://example.com/wp-content/plugins/stale-order-cleaner/' );
+define( 'SOCLEAN_VERSION', '1.0.0' );
 
-// The trash length. Run the suite with SOC_TEST_TRASH_DAYS=0 to test a site that has the trash turned off.
+// The trash length. Run the suite with SOCLEAN_TEST_TRASH_DAYS=0 to test a site that has the trash turned off.
 if ( ! defined( 'EMPTY_TRASH_DAYS' ) ) {
-	$soc_trash_days = getenv( 'SOC_TEST_TRASH_DAYS' );
-	define( 'EMPTY_TRASH_DAYS', false === $soc_trash_days ? 30 : (int) $soc_trash_days );
+	$soclean_trash_days = getenv( 'SOCLEAN_TEST_TRASH_DAYS' );
+	define( 'EMPTY_TRASH_DAYS', false === $soclean_trash_days ? 30 : (int) $soclean_trash_days );
 }
 
 // WordPress constants.

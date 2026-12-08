@@ -1,10 +1,10 @@
 === Stale Order Cleaner for WooCommerce ===
 Contributors: amazingplugins
-Tags: woocommerce, orders, cleanup, pending, failed, cancelled, delete orders
+Tags: woocommerce, orders, cleanup, delete orders, stale orders
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,6 +87,10 @@ No. This plugin is and will remain 100% free.
 1. The Stale Order Cleaner admin page showing summary cards and scan controls.
 
 == Changelog ==
+
+= 1.3.0 =
+* Changed: groundwork for a WordPress.org listing. The text domain is now the plugin slug (`stale-order-cleaner-for-woocommerce`), and every class, constant, AJAX action, form field, script handle, CSS class and element id uses the longer `soclean` prefix instead of `soc`. Nothing about how the plugin works changes, and it stores no settings, so there is nothing to migrate. A browser tab left open on the Order Cleaner screen while you update needs a reload.
+* Changed: the readme lists five tags, the Plugin URI points to the live plugin page, the unused `Domain Path` header and the translation-loading call are gone, and the CSV download writes its byte order mark with `echo` instead of `fwrite`/`fclose`.
 
 = 1.2.0 =
 * New: moving to the trash and deleting now run in batches of 100 orders. The page shows progress ("300 orders moved to the trash so far, 950 left") and has a Stop button. Stopping, or a failed request, tells you how many orders were handled and how many are still waiting.

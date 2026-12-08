@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for SOC_Admin class.
+ * Tests for Soclean_Admin class.
  *
  * @package StaleOrderCleaner
  */
@@ -15,7 +15,7 @@ class Test_Admin extends TestCase {
 	/**
 	 * Admin instance.
 	 *
-	 * @var SOC_Admin
+	 * @var Soclean_Admin
 	 */
 	private $admin;
 
@@ -24,7 +24,7 @@ class Test_Admin extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->admin = new SOC_Admin();
+		$this->admin = new Soclean_Admin();
 	}
 
 	/**
@@ -64,13 +64,13 @@ class Test_Admin extends TestCase {
 		$this->admin->render_page();
 		$output = ob_get_clean();
 
-		$this->assertStringContainsString( 'soc-wrap', $output );
+		$this->assertStringContainsString( 'soclean-wrap', $output );
 		$this->assertStringContainsString( 'Stale Order Cleaner', $output );
-		$this->assertStringContainsString( 'soc-cards', $output );
-		$this->assertStringContainsString( 'soc-btn-scan', $output );
-		$this->assertStringContainsString( 'soc-btn-delete', $output );
-		$this->assertStringContainsString( 'soc-results', $output );
-		$this->assertStringContainsString( 'soc-loading', $output );
+		$this->assertStringContainsString( 'soclean-cards', $output );
+		$this->assertStringContainsString( 'soclean-btn-scan', $output );
+		$this->assertStringContainsString( 'soclean-btn-delete', $output );
+		$this->assertStringContainsString( 'soclean-results', $output );
+		$this->assertStringContainsString( 'soclean-loading', $output );
 	}
 
 	/**
@@ -81,7 +81,7 @@ class Test_Admin extends TestCase {
 		$this->admin->render_page();
 		$output = ob_get_clean();
 
-		foreach ( SOC_Cleaner::STATUS_LABELS as $label ) {
+		foreach ( Soclean_Cleaner::STATUS_LABELS as $label ) {
 			$this->assertStringContainsString( $label, $output, "Missing filter: $label" );
 		}
 	}
@@ -94,7 +94,7 @@ class Test_Admin extends TestCase {
 		$this->admin->render_page();
 		$output = ob_get_clean();
 
-		$this->assertStringContainsString( 'soc-age', $output );
+		$this->assertStringContainsString( 'soclean-age', $output );
 	}
 
 	/**
@@ -107,8 +107,8 @@ class Test_Admin extends TestCase {
 
 		try {
 			$this->admin->ajax_scan();
-			$this->fail( 'Expected SOC_Test_Exit exception' );
-		} catch ( SOC_Test_Exit $e ) {
+			$this->fail( 'Expected Soclean_Test_Exit exception' );
+		} catch ( Soclean_Test_Exit $e ) {
 			$data = $e->get_data();
 			$this->assertFalse( $data['success'], 'Should return error for empty statuses' );
 		}
@@ -124,8 +124,8 @@ class Test_Admin extends TestCase {
 
 		try {
 			$this->admin->ajax_delete();
-			$this->fail( 'Expected SOC_Test_Exit exception' );
-		} catch ( SOC_Test_Exit $e ) {
+			$this->fail( 'Expected Soclean_Test_Exit exception' );
+		} catch ( Soclean_Test_Exit $e ) {
 			$data = $e->get_data();
 			$this->assertFalse( $data['success'], 'Should return error for empty statuses' );
 		}
@@ -141,8 +141,8 @@ class Test_Admin extends TestCase {
 
 		try {
 			$this->admin->ajax_scan();
-			$this->fail( 'Expected SOC_Test_Exit exception' );
-		} catch ( SOC_Test_Exit $e ) {
+			$this->fail( 'Expected Soclean_Test_Exit exception' );
+		} catch ( Soclean_Test_Exit $e ) {
 			$data = $e->get_data();
 			$this->assertTrue( $data['success'], 'Should return success for valid statuses' );
 			$this->assertArrayHasKey( 'total', $data['data'] );
@@ -154,7 +154,7 @@ class Test_Admin extends TestCase {
 	 * Reset toggles and query mock after each test.
 	 */
 	protected function tearDown(): void {
-		unset( $GLOBALS['soc_test_nonce_ok'], $GLOBALS['soc_test_can'] );
+		unset( $GLOBALS['soclean_test_nonce_ok'], $GLOBALS['soclean_test_can'] );
 		WC_Order_Query::reset();
 		parent::tearDown();
 	}
@@ -162,17 +162,17 @@ class Test_Admin extends TestCase {
 	/**
 	 * Run an AJAX handler and return the decoded JSON it sent.
 	 *
-	 * @param string $method Handler method on SOC_Admin.
+	 * @param string $method Handler method on Soclean_Admin.
 	 *
 	 * @return array
 	 */
 	private function call_ajax( $method ) {
 		try {
 			$this->admin->$method();
-		} catch ( SOC_Test_Exit $e ) {
+		} catch ( Soclean_Test_Exit $e ) {
 			return $e->get_data();
 		}
-		$this->fail( 'Expected SOC_Test_Exit exception' );
+		$this->fail( 'Expected Soclean_Test_Exit exception' );
 	}
 
 	/**
@@ -183,7 +183,7 @@ class Test_Admin extends TestCase {
 		$this->admin->render_page();
 		$output = ob_get_clean();
 
-		$this->assertStringContainsString( 'soc-order-list', $output );
+		$this->assertStringContainsString( 'soclean-order-list', $output );
 		$this->assertStringNotContainsString( 'Delete Selected', $output );
 	}
 
@@ -233,7 +233,7 @@ class Test_Admin extends TestCase {
 	 * Every action refuses a bad nonce.
 	 */
 	public function test_ajax_actions_reject_bad_nonce() {
-		$GLOBALS['soc_test_nonce_ok'] = false;
+		$GLOBALS['soclean_test_nonce_ok'] = false;
 		$_POST                        = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'bad' );
 
 		foreach ( array( 'ajax_scan', 'ajax_list', 'ajax_delete' ) as $method ) {
@@ -248,7 +248,7 @@ class Test_Admin extends TestCase {
 	 * Every action refuses a user without manage_woocommerce.
 	 */
 	public function test_ajax_actions_reject_missing_capability() {
-		$GLOBALS['soc_test_can'] = false;
+		$GLOBALS['soclean_test_can'] = false;
 		$_POST                   = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'x' );
 
 		foreach ( array( 'ajax_scan', 'ajax_list', 'ajax_delete' ) as $method ) {
@@ -267,14 +267,14 @@ class Test_Admin extends TestCase {
 		$this->admin->render_page();
 		$output = ob_get_clean();
 
-		$this->assertMatchesRegularExpression( '/id="soc-btn-export"[^>]*disabled/', $output );
+		$this->assertMatchesRegularExpression( '/id="soclean-btn-export"[^>]*disabled/', $output );
 	}
 
 	/**
 	 * The export refuses a bad nonce and runs no query.
 	 */
 	public function test_export_rejects_bad_nonce() {
-		$GLOBALS['soc_test_nonce_ok'] = false;
+		$GLOBALS['soclean_test_nonce_ok'] = false;
 		$_POST                        = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'bad' );
 
 		$this->expectException( RuntimeException::class );
@@ -291,7 +291,7 @@ class Test_Admin extends TestCase {
 	 * The export refuses a user without manage_woocommerce and runs no query.
 	 */
 	public function test_export_rejects_missing_capability() {
-		$GLOBALS['soc_test_can'] = false;
+		$GLOBALS['soclean_test_can'] = false;
 		$_POST                   = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'x' );
 
 		$this->expectException( RuntimeException::class );

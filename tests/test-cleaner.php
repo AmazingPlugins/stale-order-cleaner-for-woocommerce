@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for SOC_Cleaner class.
+ * Tests for Soclean_Cleaner class.
  *
  * @package StaleOrderCleaner
  */
@@ -15,7 +15,7 @@ class Test_Cleaner extends TestCase {
 	/**
 	 * Cleaner instance.
 	 *
-	 * @var SOC_Cleaner
+	 * @var Soclean_Cleaner
 	 */
 	private $cleaner;
 
@@ -24,7 +24,7 @@ class Test_Cleaner extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->cleaner = new SOC_Cleaner();
+		$this->cleaner = new Soclean_Cleaner();
 		WC_Order_Query::reset();
 	}
 
@@ -66,7 +66,7 @@ class Test_Cleaner extends TestCase {
 	public function test_total_is_sum_of_statuses() {
 		$counts  = $this->cleaner->count_by_status();
 		$total   = array_sum( $counts );
-		$stale   = SOC_Cleaner::STALE_STATUSES;
+		$stale   = Soclean_Cleaner::STALE_STATUSES;
 
 		// Manually sum from the method.
 		$manual_sum = 0;
@@ -81,7 +81,7 @@ class Test_Cleaner extends TestCase {
 	 * Test age presets are returned correctly.
 	 */
 	public function test_age_presets_returns_expected_values() {
-		$presets = SOC_Cleaner::age_presets();
+		$presets = Soclean_Cleaner::age_presets();
 
 		$this->assertArrayHasKey( 0, $presets );
 		$this->assertArrayHasKey( 7, $presets );
@@ -100,19 +100,19 @@ class Test_Cleaner extends TestCase {
 	 * Test age_label returns correct format.
 	 */
 	public function test_age_label_returns_correct_format() {
-		$this->assertSame( 'Any age', SOC_Cleaner::age_label( 0 ) );
-		$this->assertSame( '1 day', SOC_Cleaner::age_label( 1 ) );
-		$this->assertSame( '30 days', SOC_Cleaner::age_label( 30 ) );
-		$this->assertSame( '365 days', SOC_Cleaner::age_label( 365 ) );
+		$this->assertSame( 'Any age', Soclean_Cleaner::age_label( 0 ) );
+		$this->assertSame( '1 day', Soclean_Cleaner::age_label( 1 ) );
+		$this->assertSame( '30 days', Soclean_Cleaner::age_label( 30 ) );
+		$this->assertSame( '365 days', Soclean_Cleaner::age_label( 365 ) );
 	}
 
 	/**
 	 * Test STATUS_LABELS constant has expected structure.
 	 */
 	public function test_status_labels_cover_all_stale_statuses() {
-		$labels = SOC_Cleaner::STATUS_LABELS;
+		$labels = Soclean_Cleaner::STATUS_LABELS;
 
-		foreach ( SOC_Cleaner::STALE_STATUSES as $status ) {
+		foreach ( Soclean_Cleaner::STALE_STATUSES as $status ) {
 			$this->assertArrayHasKey( $status, $labels, "Missing label for $status" );
 			$this->assertIsString( $labels[ $status ] );
 			$this->assertNotEmpty( $labels[ $status ] );
@@ -123,7 +123,7 @@ class Test_Cleaner extends TestCase {
 	 * Test STALE_STATUSES don't include processing/completed/on-hold.
 	 */
 	public function test_stale_statuses_exclude_active_orders() {
-		$stale = SOC_Cleaner::STALE_STATUSES;
+		$stale = Soclean_Cleaner::STALE_STATUSES;
 
 		$this->assertNotContains( 'wc-processing', $stale );
 		$this->assertNotContains( 'wc-completed', $stale );

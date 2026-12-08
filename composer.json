@@ -18,7 +18,7 @@
   "scripts": {
     "test": [
       "phpunit",
-      "@putenv SOC_TEST_TRASH_DAYS=0",
+      "@putenv SOCLEAN_TEST_TRASH_DAYS=0",
       "phpunit --filter Trash_Off"
     ],
     "test:coverage": "phpunit --coverage-html build/coverage"

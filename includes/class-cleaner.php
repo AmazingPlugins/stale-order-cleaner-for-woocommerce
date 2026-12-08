@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Core cleaner class - scans, counts, and safely deletes stale orders.
  */
-class SOC_Cleaner {
+class Soclean_Cleaner {
 
 	/**
 	 * Order statuses considered "stale" and safe to delete.
@@ -538,10 +538,10 @@ class SOC_Cleaner {
 	 */
 	public static function age_label( $days ) {
 		if ( 0 === $days ) {
-			return __( 'Any age', 'stale-order-cleaner' );
+			return __( 'Any age', 'stale-order-cleaner-for-woocommerce' );
 		}
 		/* translators: %d number of days */
-		return sprintf( _n( '%d day', '%d days', $days, 'stale-order-cleaner' ), $days );
+		return sprintf( _n( '%d day', '%d days', $days, 'stale-order-cleaner-for-woocommerce' ), $days );
 	}
 
 	/**

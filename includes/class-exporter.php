@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * The file has no email address, phone number or street address. It is for
  * checking what a delete will remove against a backup.
  */
-class SOC_Exporter {
+class Soclean_Exporter {
 
 	/**
 	 * Orders loaded per batch.
@@ -25,17 +25,17 @@ class SOC_Exporter {
 	/**
 	 * Cleaner instance.
 	 *
-	 * @var SOC_Cleaner
+	 * @var Soclean_Cleaner
 	 */
 	private $cleaner;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param SOC_Cleaner|null $cleaner Cleaner to query with.
+	 * @param Soclean_Cleaner|null $cleaner Cleaner to query with.
 	 */
 	public function __construct( $cleaner = null ) {
-		$this->cleaner = $cleaner ? $cleaner : new SOC_Cleaner();
+		$this->cleaner = $cleaner ? $cleaner : new Soclean_Cleaner();
 	}
 
 	/**
@@ -45,13 +45,13 @@ class SOC_Exporter {
 	 */
 	public function columns() {
 		return array(
-			__( 'Order number', 'stale-order-cleaner' ),
-			__( 'Date created', 'stale-order-cleaner' ),
-			__( 'Status', 'stale-order-cleaner' ),
-			__( 'Total', 'stale-order-cleaner' ),
-			__( 'Currency', 'stale-order-cleaner' ),
-			__( 'Payment method', 'stale-order-cleaner' ),
-			__( 'Customer name', 'stale-order-cleaner' ),
+			__( 'Order number', 'stale-order-cleaner-for-woocommerce' ),
+			__( 'Date created', 'stale-order-cleaner-for-woocommerce' ),
+			__( 'Status', 'stale-order-cleaner-for-woocommerce' ),
+			__( 'Total', 'stale-order-cleaner-for-woocommerce' ),
+			__( 'Currency', 'stale-order-cleaner-for-woocommerce' ),
+			__( 'Payment method', 'stale-order-cleaner-for-woocommerce' ),
+			__( 'Customer name', 'stale-order-cleaner-for-woocommerce' ),
 		);
 	}
 
