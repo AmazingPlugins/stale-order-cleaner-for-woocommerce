@@ -109,6 +109,32 @@ if ( ! function_exists( 'current_user_can' ) ) {
 	}
 }
 
+if ( ! function_exists( 'sanitize_key' ) ) {
+	function sanitize_key( $key ) {
+		return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+	}
+}
+
+if ( ! function_exists( 'checked' ) ) {
+	function checked( $checked, $current = true, $echo = true ) {
+		$result = (string) $checked === (string) $current ? " checked='checked'" : '';
+		if ( $echo ) {
+			echo $result;
+		}
+		return $result;
+	}
+}
+
+if ( ! function_exists( 'disabled' ) ) {
+	function disabled( $disabled, $current = true, $echo = true ) {
+		$result = (string) $disabled === (string) $current ? " disabled='disabled'" : '';
+		if ( $echo ) {
+			echo $result;
+		}
+		return $result;
+	}
+}
+
 if ( ! function_exists( 'wp_unslash' ) ) {
 	function wp_unslash( $value ) {
 		if ( is_array( $value ) ) {
@@ -269,6 +295,21 @@ class WC_Order {
 	public $last = '';
 	public $total_html = '<span class="amount">&#36;10.00</span>';
 	public $total = '10.00';
+
+	/**
+	 * Orders that "exist", by id. delete( true ) removes one, delete( false ) trashes it.
+	 *
+	 * @var WC_Order[]
+	 */
+	public static $registry = array();
+
+	/**
+	 * When true, delete( false ) removes the order for good (a site with the trash off, or a plugin that overrides it).
+	 *
+	 * @var bool
+	 */
+	public static $trash_is_permanent = false;
+
 	public $currency = 'USD';
 	public $payment = 'Credit card';
 
@@ -276,6 +317,15 @@ class WC_Order {
 		$this->id     = $id;
 		$this->number = (string) $id;
 		$this->status = 'pending';
+
+		if ( $id ) {
+			self::$registry[ $id ] = $this;
+		}
+	}
+
+	public static function reset() {
+		self::$registry           = array();
+		self::$trash_is_permanent = false;
 	}
 
 	public function get_id() {
@@ -323,7 +373,19 @@ class WC_Order {
 	}
 
 	public function delete( $force = false ) {
-		// Simulate deletion.
+		if ( $force || self::$trash_is_permanent ) {
+			unset( self::$registry[ $this->id ] );
+			return true;
+		}
+
+		$this->status = 'trash';
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wc_get_order' ) ) {
+	function wc_get_order( $id ) {
+		return isset( WC_Order::$registry[ $id ] ) ? WC_Order::$registry[ $id ] : false;
 	}
 }
 
@@ -351,6 +413,13 @@ class WC_Order_Query {
 	public static $last_args = null;
 	public static $queries   = 0;
 
+	/**
+	 * When true, a query only finds orders whose status matches the status asked for, as the real query does.
+	 *
+	 * @var bool
+	 */
+	public static $filter_by_status = false;
+
 	private $args;
 
 	public function __construct( $args = array() ) {
@@ -361,26 +430,40 @@ class WC_Order_Query {
 		self::$last_args = $this->args;
 		++self::$queries;
 
+		$orders = self::$orders;
+		if ( self::$filter_by_status && isset( $this->args['status'] ) ) {
+			$wanted = (array) $this->args['status'];
+			$orders = array_values(
+				array_filter(
+					$orders,
+					function ( $order ) use ( $wanted ) {
+						return in_array( $order->get_status(), $wanted, true );
+					}
+				)
+			);
+		}
+
 		if ( empty( $this->args['paginate'] ) ) {
-			return self::$orders;
+			return $orders;
 		}
 
 		$limit = isset( $this->args['limit'] ) ? (int) $this->args['limit'] : -1;
 		$paged = isset( $this->args['page'] ) ? (int) $this->args['page'] : 1;
-		$total = count( self::$orders );
+		$total = count( $orders );
 
 		$result                = new stdClass();
 		$result->total         = $total;
 		$result->max_num_pages = $limit > 0 ? (int) ceil( $total / $limit ) : 1;
-		$result->orders        = $limit > 0 ? array_slice( self::$orders, ( $paged - 1 ) * $limit, $limit ) : self::$orders;
+		$result->orders        = $limit > 0 ? array_slice( $orders, ( $paged - 1 ) * $limit, $limit ) : $orders;
 
 		return $result;
 	}
 
 	public static function reset() {
-		self::$orders    = array();
-		self::$last_args = null;
-		self::$queries   = 0;
+		self::$orders           = array();
+		self::$last_args        = null;
+		self::$queries          = 0;
+		self::$filter_by_status = false;
 	}
 }
 
@@ -420,6 +503,12 @@ spl_autoload_register(
 define( 'SOC_PLUGIN_DIR', __DIR__ . '/../' );
 define( 'SOC_PLUGIN_URL', 'http://example.com/wp-content/plugins/stale-order-cleaner/' );
 define( 'SOC_VERSION', '1.0.0' );
+
+// The trash length. Run the suite with SOC_TEST_TRASH_DAYS=0 to test a site that has the trash turned off.
+if ( ! defined( 'EMPTY_TRASH_DAYS' ) ) {
+	$soc_trash_days = getenv( 'SOC_TEST_TRASH_DAYS' );
+	define( 'EMPTY_TRASH_DAYS', false === $soc_trash_days ? 30 : (int) $soc_trash_days );
+}
 
 // WordPress constants.
 if ( ! defined( 'DAY_IN_SECONDS' ) ) {

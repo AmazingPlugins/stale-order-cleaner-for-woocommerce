@@ -208,20 +208,67 @@ class SOC_Cleaner {
 	}
 
 	/**
-	 * Delete stale orders matching the given filters.
+	 * Days WooCommerce keeps an order in the trash before it empties the trash. 0 means the site has the trash turned off.
+	 *
+	 * @return int
+	 */
+	public static function trash_days() {
+		return defined( 'EMPTY_TRASH_DAYS' ) ? (int) EMPTY_TRASH_DAYS : 30;
+	}
+
+	/**
+	 * Whether "move to trash" really is restorable on this site.
+	 *
+	 * With EMPTY_TRASH_DAYS set to 0 in wp-config.php WordPress has no trash: with legacy order storage
+	 * delete( false ) removes the order for good, and with HPOS the order is cleared out at the next daily
+	 * cleanup. Neither is a trash, so the plugin refuses to offer it.
+	 *
+	 * @return bool
+	 */
+	public static function trash_available() {
+		return self::trash_days() > 0;
+	}
+
+	/**
+	 * Delete or trash stale orders matching the given filters.
 	 *
 	 * @param string[] $statuses List of statuses (with wc- prefix).
-	 * @param int      $age_days Only delete orders older than this.
-	 * @param bool     $dry_run  If true, return count instead of deleting.
+	 * @param int      $age_days Only touch orders older than this.
+	 * @param bool     $dry_run  If true, only count. Nothing is changed.
+	 * @param bool     $to_trash If true, move orders to the trash instead of deleting them. Orders already
+	 *                           in the trash are left alone and counted as skipped.
 	 *
-	 * @return array{deleted: int, total: int} Result stats.
+	 * @return array{deleted: int, trashed: int, skipped: int, total: int} Result stats. `deleted` is orders
+	 *                                                                      removed for good, `trashed` is orders moved to the trash.
 	 */
-	public function delete_orders( array $statuses, $age_days = 0, $dry_run = false ) {
+	public function delete_orders( array $statuses, $age_days = 0, $dry_run = false, $to_trash = false ) {
 		$deleted = 0;
+		$trashed = 0;
+		$skipped = 0;
 		$total   = 0;
+
+		// Never turn a "move to trash" request into a permanent delete because the trash is off.
+		if ( $to_trash && ! $dry_run && ! self::trash_available() ) {
+			return compact( 'deleted', 'trashed', 'skipped', 'total' );
+		}
+
+		// Orders already in the trash cannot be trashed again. Count them before anything is moved, so orders this
+		// run puts in the trash are not counted as "already there". Never load or change them.
+		$already_in_trash = 0;
+		if ( $to_trash && in_array( 'wc-trash', $statuses, true ) ) {
+			$already_in_trash = $this->count_orders( 'wc-trash', $age_days );
+		}
 
 		foreach ( $statuses as $status ) {
 			if ( ! in_array( $status, self::STALE_STATUSES, true ) ) {
+				continue;
+			}
+
+			if ( $to_trash && 'wc-trash' === $status ) {
+				$total   += $already_in_trash;
+				$skipped += $already_in_trash;
+				// Count once even if the status was sent twice.
+				$already_in_trash = 0;
 				continue;
 			}
 
@@ -237,17 +284,30 @@ class SOC_Cleaner {
 			$total += count( $orders );
 
 			foreach ( $orders as $order ) {
-				if ( is_a( $order, 'WC_Order' ) ) {
+				if ( ! is_a( $order, 'WC_Order' ) ) {
+					continue;
+				}
+
+				if ( ! $to_trash ) {
 					$order->delete( true ); // Force delete (not trash).
+					++$deleted;
+					continue;
+				}
+
+				// Check where the order ended up. If something else made the removal permanent, say so.
+				$id = $order->get_id();
+				$order->delete( false );
+				$after = wc_get_order( $id );
+
+				if ( $after && 'trash' === $after->get_status() ) {
+					++$trashed;
+				} else {
 					++$deleted;
 				}
 			}
 		}
 
-		return array(
-			'deleted' => $deleted,
-			'total'   => $total,
-		);
+		return compact( 'deleted', 'trashed', 'skipped', 'total' );
 	}
 
 	/**

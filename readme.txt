@@ -22,6 +22,7 @@ If you've been running a WooCommerce store for a while, your orders table is pro
 * **Smart filters** - Filter by order status (Pending, Failed, Cancelled, Draft, Trashed) and minimum age (7, 14, 30, 60, 90, 180, or 365 days).
 * **Dry-run scan** - See how many orders match your filters before deleting anything, with a paged list of the matching orders (number, date, status, customer, total) and a link to each one.
 * **CSV export** - Download the matching orders as a CSV file before you delete them: order number, date, status, total, currency, payment method and customer name. No email address, phone number or street address.
+* **Trash first** - Move the matching orders to the WooCommerce trash so you can restore them, or delete them permanently. Moving to the trash is the default. It needs the WordPress trash to be on (EMPTY_TRASH_DAYS above 0); if the trash is off, the plugin says so and offers permanent delete only.
 * **Bulk delete** - Permanently remove matching orders with one click.
 * **Stale statuses only** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
 * **HPOS compatible** - Works with both legacy WooCommerce order tables and High-Performance Order Storage.
@@ -51,7 +52,11 @@ Pending Payment, Failed, Cancelled, Draft, and Trashed. It will never touch Comp
 
 = Can I undo a deletion? =
 
-No - deleted orders are permanently removed. Always use the Scan button first. It shows how many orders match your filters and lists them, 25 per page, so you can check what will go. Take a database backup before deleting.
+It depends on the option you pick. "Move to the trash" (the default) puts Pending, Failed, Cancelled and Draft orders in the WooCommerce trash. Restore them from WooCommerce > Orders > Trash, using the Restore bulk action, before WooCommerce empties the trash (30 days by default). "Delete permanently" cannot be undone. Orders that are already in the trash can only be deleted permanently. Use the Scan button first: it shows how many orders match your filters and lists them, 25 per page. Take a database backup before deleting permanently.
+
+= What if the trash is turned off on my site? =
+
+If EMPTY_TRASH_DAYS is set to 0 in wp-config.php, WordPress and WooCommerce have no working trash. The plugin then disables the "Move to the trash" option, says why, and refuses a trash request without changing anything. You can delete permanently, or turn the trash on in wp-config.php.
 
 = Does this work with HPOS (High-Performance Order Storage)? =
 
@@ -76,10 +81,12 @@ No. This plugin is and will remain 100% free.
 == Changelog ==
 
 = Unreleased =
+* New: move to the trash. Matching orders can be moved to the WooCommerce trash (the default) and restored from WooCommerce > Orders > Trash, or deleted permanently. Orders already in the trash are reported and left as they are. If the trash is off (EMPTY_TRASH_DAYS is 0) the option is disabled and a trash request is refused without changing anything.
 * New: after a scan, a paged list of the matching orders (order number, date, status, customer name, total) with a link to each order.
 * New: Export CSV button. Downloads the matching orders (order number, date, status, total, currency, payment method, customer name) in batches, so large stores work. No email, phone or address.
 * Improved: scanning and counting no longer load every matching order into memory, so they work on stores with tens of thousands of stale orders. The delete step is unchanged.
 * Changed: the delete button now says how many orders it will delete, and the confirmation prompt repeats the number.
+* Changed: after a delete the page updates the summary cards in place instead of reloading.
 
 = 1.0.1 =
 * Fix: the plugin now initialises. In 1.0.0 the admin page and scan and delete actions never loaded.
