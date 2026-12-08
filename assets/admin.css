@@ -118,6 +118,7 @@
 
 .soc-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -128,6 +129,8 @@
 
 .soc-btn-delete {
   min-width: 130px;
+  white-space: normal;
+  height: auto;
 }
 
 /* Loading */
@@ -194,4 +197,32 @@
   border-radius: 4px;
   font-size: 14px;
   color: #8a2424;
+}
+
+/* Order list */
+.soc-order-list {
+  margin-top: 16px;
+}
+
+.soc-table th,
+.soc-table td {
+  vertical-align: middle;
+}
+
+.soc-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.soc-pager-label {
+  font-size: 13px;
+  color: #50575e;
+}
+
+@media (max-width: 600px) {
+  .soc-order-list {
+    overflow-x: auto;
+  }
 }

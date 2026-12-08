@@ -25,6 +25,25 @@ class Test_Cleaner extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->cleaner = new SOC_Cleaner();
+		WC_Order_Query::reset();
+	}
+
+	/**
+	 * Build fake orders for the query mock.
+	 *
+	 * @param int    $count  How many.
+	 * @param string $status Order status.
+	 *
+	 * @return WC_Order[]
+	 */
+	private function make_orders( $count, $status = 'pending' ) {
+		$orders = array();
+		for ( $i = 1; $i <= $count; $i++ ) {
+			$order         = new WC_Order( $i );
+			$order->status = $status;
+			$orders[]      = $order;
+		}
+		return $orders;
 	}
 
 	/**
@@ -150,5 +169,122 @@ class Test_Cleaner extends TestCase {
 
 		$this->assertSame( 0, $result['deleted'] );
 		$this->assertSame( 0, $result['total'] );
+	}
+
+	/**
+	 * count_orders() reads the total from a one-row paginated id query.
+	 */
+	public function test_count_orders_uses_paginated_id_query() {
+		WC_Order_Query::$orders = $this->make_orders( 7 );
+
+		$this->assertSame( 7, $this->cleaner->count_orders( 'wc-pending', 30 ) );
+		$this->assertTrue( WC_Order_Query::$last_args['paginate'] );
+		$this->assertSame( 1, WC_Order_Query::$last_args['limit'] );
+		$this->assertSame( 'ids', WC_Order_Query::$last_args['return'] );
+	}
+
+	/**
+	 * A dry run counts ids and never asks for full order objects.
+	 */
+	public function test_dry_run_does_not_load_order_objects() {
+		WC_Order_Query::$orders = $this->make_orders( 5 );
+
+		$result = $this->cleaner->delete_orders( array( 'wc-pending', 'wc-failed' ), 0, true );
+
+		$this->assertSame( 10, $result['total'] );
+		$this->assertSame( 0, $result['deleted'] );
+		$this->assertSame( 'ids', WC_Order_Query::$last_args['return'] );
+	}
+
+	/**
+	 * list_orders() ignores statuses that are not stale and runs no query.
+	 */
+	public function test_list_orders_ignores_non_stale_statuses() {
+		$result = $this->cleaner->list_orders( array( 'wc-completed', 'wc-processing', 'wc-on-hold' ), 0, 1 );
+
+		$this->assertSame( array(), $result['rows'] );
+		$this->assertSame( 0, $result['total'] );
+		$this->assertSame( 0, WC_Order_Query::$queries );
+	}
+
+	/**
+	 * list_orders() maps statuses and passes the paging arguments.
+	 */
+	public function test_list_orders_query_arguments() {
+		WC_Order_Query::$orders = $this->make_orders( 3 );
+
+		$this->cleaner->list_orders( array( 'wc-draft', 'wc-trash', 'wc-pending', 'wc-completed' ), 30, 2, 10 );
+
+		$args = WC_Order_Query::$last_args;
+		$this->assertSame( array( 'checkout-draft', 'trash', 'pending' ), $args['status'] );
+		$this->assertSame( 10, $args['limit'] );
+		$this->assertSame( 2, $args['page'] );
+		$this->assertSame( 'date ID', $args['orderby'] );
+		$this->assertArrayNotHasKey( 'paged', $args );
+		$this->assertTrue( $args['paginate'] );
+		$this->assertArrayHasKey( 'date_created', $args );
+	}
+
+	/**
+	 * list_orders() returns one page and the overall totals.
+	 */
+	public function test_list_orders_pages() {
+		WC_Order_Query::$orders = $this->make_orders( 60 );
+
+		$page1 = $this->cleaner->list_orders( array( 'wc-pending' ), 0, 1 );
+		$page3 = $this->cleaner->list_orders( array( 'wc-pending' ), 0, 3 );
+
+		$this->assertCount( 25, $page1['rows'] );
+		$this->assertCount( 10, $page3['rows'] );
+		$this->assertSame( 60, $page3['total'] );
+		$this->assertSame( 3, $page3['pages'] );
+		$this->assertSame( 3, $page3['page'] );
+		$this->assertSame( 51, $page3['rows'][0]['id'] );
+	}
+
+	/**
+	 * Page and per-page values are clamped.
+	 */
+	public function test_list_orders_clamps_paging() {
+		WC_Order_Query::$orders = $this->make_orders( 3 );
+
+		$result = $this->cleaner->list_orders( array( 'wc-pending' ), 0, 0, 500 );
+
+		$this->assertSame( 1, $result['page'] );
+		$this->assertSame( 1, WC_Order_Query::$last_args['page'] );
+		$this->assertSame( 100, WC_Order_Query::$last_args['limit'] );
+	}
+
+	/**
+	 * Rows contain plain text values for display.
+	 */
+	public function test_list_orders_row_format() {
+		$order         = new WC_Order( 42 );
+		$order->status = 'checkout-draft';
+		$order->first  = 'Ada';
+		$order->last   = 'Lovelace';
+
+		WC_Order_Query::$orders = array( $order );
+
+		$row = $this->cleaner->list_orders( array( 'wc-draft' ), 0, 1 )['rows'][0];
+
+		$this->assertSame( 42, $row['id'] );
+		$this->assertSame( '42', $row['number'] );
+		$this->assertSame( '2026-01-15', $row['date'] );
+		$this->assertSame( 'Draft', $row['status'] );
+		$this->assertSame( 'Ada Lovelace', $row['customer'] );
+		$this->assertSame( '$10.00', $row['total'] );
+		$this->assertStringContainsString( 'post=42', $row['edit_url'] );
+	}
+
+	/**
+	 * Guest orders with no name give an empty customer value.
+	 */
+	public function test_list_orders_guest_without_name() {
+		WC_Order_Query::$orders = $this->make_orders( 1 );
+
+		$row = $this->cleaner->list_orders( array( 'wc-pending' ), 0, 1 )['rows'][0];
+
+		$this->assertSame( '', $row['customer'] );
 	}
 }

@@ -33,6 +33,13 @@ class SOC_Cleaner {
 	);
 
 	/**
+	 * Rows per page in the list of matching orders.
+	 *
+	 * @var int
+	 */
+	const LIST_PER_PAGE = 25;
+
+	/**
 	 * Get a count of stale orders grouped by status.
 	 *
 	 * @param int $age_days Only count orders older than this many days. 0 = all.
@@ -56,9 +63,109 @@ class SOC_Cleaner {
 	 * @return int
 	 */
 	public function count_orders( $status, $age_days = 0 ) {
-		$args = $this->build_query_args( $status, $age_days, true );
-		$query = new WC_Order_Query( $args );
-		return count( $query->get_orders() );
+		$args             = $this->build_query_args( $status, $age_days, true );
+		$args['limit']    = 1;
+		$args['paginate'] = true;
+		$args['return']   = 'ids';
+
+		$results = ( new WC_Order_Query( $args ) )->get_orders();
+
+		return isset( $results->total ) ? (int) $results->total : 0;
+	}
+
+	/**
+	 * Get one page of the orders that match the filters, oldest first.
+	 *
+	 * Read-only. Uses one paginated query, so only the requested page of orders is loaded.
+	 *
+	 * @param string[] $statuses List of statuses (with wc- prefix). Others are ignored.
+	 * @param int      $age_days Only list orders older than this many days. 0 = all.
+	 * @param int      $page     Page number, starting at 1.
+	 * @param int      $per_page Rows per page.
+	 *
+	 * @return array{rows: array<int, array<string, mixed>>, total: int, pages: int, page: int}
+	 */
+	public function list_orders( array $statuses, $age_days = 0, $page = 1, $per_page = self::LIST_PER_PAGE ) {
+		$page     = max( 1, (int) $page );
+		$per_page = max( 1, min( 100, (int) $per_page ) );
+		$statuses = array_values( array_intersect( $statuses, self::STALE_STATUSES ) );
+
+		$empty = array(
+			'rows'  => array(),
+			'total' => 0,
+			'pages' => 0,
+			'page'  => $page,
+		);
+
+		if ( empty( $statuses ) ) {
+			return $empty;
+		}
+
+		$args             = $this->build_query_args( $statuses[0], $age_days, false );
+		$args['status']   = array_map( array( $this, 'map_status' ), $statuses );
+		$args['limit']    = $per_page;
+		$args['page']     = $page;
+		// Date alone is not unique (bulk-created orders share a timestamp), so add the id to keep paging stable.
+		$args['orderby']  = 'date ID';
+		$args['paginate'] = true;
+		$args['return']   = 'objects';
+
+		$results = ( new WC_Order_Query( $args ) )->get_orders();
+
+		if ( ! is_object( $results ) || ! isset( $results->orders ) ) {
+			return $empty;
+		}
+
+		$rows = array();
+		foreach ( $results->orders as $order ) {
+			if ( is_a( $order, 'WC_Order' ) ) {
+				$rows[] = $this->format_row( $order );
+			}
+		}
+
+		return array(
+			'rows'  => $rows,
+			'total' => (int) $results->total,
+			'pages' => (int) $results->max_num_pages,
+			'page'  => $page,
+		);
+	}
+
+	/**
+	 * Turn an order into the plain values shown in the list.
+	 *
+	 * @param WC_Order $order Order.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function format_row( $order ) {
+		$created = $order->get_date_created();
+		$status  = $order->get_status();
+		$key     = 'checkout-draft' === $status ? 'wc-draft' : 'wc-' . $status;
+		$name    = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
+
+		return array(
+			'id'       => (int) $order->get_id(),
+			'number'   => (string) $order->get_order_number(),
+			'date'     => $created ? $created->date_i18n( get_option( 'date_format' ) ) : '',
+			'status'   => isset( self::STATUS_LABELS[ $key ] ) ? self::STATUS_LABELS[ $key ] : $status,
+			'total'    => html_entity_decode( wp_strip_all_tags( $order->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' ),
+			'customer' => $name,
+			'edit_url' => $order->get_edit_order_url(),
+		);
+	}
+
+	/**
+	 * Map a plugin status key to the status WooCommerce queries use.
+	 *
+	 * WooCommerce stores drafts as 'checkout-draft'; this plugin calls them 'wc-draft'.
+	 *
+	 * @param string $status Status with wc- prefix.
+	 *
+	 * @return string
+	 */
+	private function map_status( $status ) {
+		return 'wc-draft' === $status ? 'checkout-draft' : str_replace( 'wc-', '', $status );
 	}
 
 	/**
@@ -79,15 +186,16 @@ class SOC_Cleaner {
 				continue;
 			}
 
-			$args  = $this->build_query_args( $status, $age_days, false );
-			$query = new WC_Order_Query( $args );
+			if ( $dry_run ) {
+				$total += $this->count_orders( $status, $age_days );
+				continue;
+			}
+
+			$args   = $this->build_query_args( $status, $age_days, false );
+			$query  = new WC_Order_Query( $args );
 			$orders = $query->get_orders();
 
 			$total += count( $orders );
-
-			if ( $dry_run ) {
-				continue;
-			}
 
 			foreach ( $orders as $order ) {
 				if ( is_a( $order, 'WC_Order' ) ) {
@@ -114,9 +222,8 @@ class SOC_Cleaner {
 	 */
 	private function build_query_args( $status, $age_days, $count ) {
 		$args = array(
-			// WooCommerce stores drafts as 'checkout-draft'; this plugin calls them 'wc-draft'.
-			'status'  => 'wc-draft' === $status ? 'checkout-draft' : str_replace( 'wc-', '', $status ),
-			'limit'   => $count ? -1 : -1,
+			'status'  => $this->map_status( $status ),
+			'limit'   => -1,
 			'return'  => $count ? 'ids' : 'objects',
 			'orderby' => 'date',
 			'order'   => 'ASC',

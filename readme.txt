@@ -20,7 +20,7 @@ If you've been running a WooCommerce store for a while, your orders table is pro
 
 * **Summary dashboard** - See how many stale orders you have, broken down by status, right on the plugin page.
 * **Smart filters** - Filter by order status (Pending, Failed, Cancelled, Draft, Trashed) and minimum age (7, 14, 30, 60, 90, 180, or 365 days).
-* **Dry-run scan** - Count how many orders match your filters, shown as a total, before deleting anything. It does not list individual orders.
+* **Dry-run scan** - See how many orders match your filters before deleting anything, with a paged list of the matching orders (number, date, status, customer, total) and a link to each one.
 * **Bulk delete** - Permanently remove matching orders with one click.
 * **Stale statuses only** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
 * **HPOS compatible** - Works with both legacy WooCommerce order tables and High-Performance Order Storage.
@@ -50,7 +50,7 @@ Pending Payment, Failed, Cancelled, Draft, and Trashed. It will never touch Comp
 
 = Can I undo a deletion? =
 
-No - deleted orders are permanently removed. Always use the Scan button first to see how many orders match your filters. The scan shows a total, not a list of orders, so check your filters and take a database backup before deleting.
+No - deleted orders are permanently removed. Always use the Scan button first. It shows how many orders match your filters and lists them, 25 per page, so you can check what will go. Take a database backup before deleting.
 
 = Does this work with HPOS (High-Performance Order Storage)? =
 
@@ -69,6 +69,11 @@ No. This plugin is and will remain 100% free.
 1. The Stale Order Cleaner admin page showing summary cards and scan controls.
 
 == Changelog ==
+
+= Unreleased =
+* New: after a scan, a paged list of the matching orders (order number, date, status, customer name, total) with a link to each order.
+* Improved: scanning and counting no longer load every matching order into memory, so they work on stores with tens of thousands of stale orders. The delete step is unchanged.
+* Changed: the delete button now says how many orders it will delete, and the confirmation prompt repeats the number.
 
 = 1.0.1 =
 * Fix: the plugin now initialises. In 1.0.0 the admin page and scan and delete actions never loaded.
