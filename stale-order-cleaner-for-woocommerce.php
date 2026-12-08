@@ -56,7 +56,10 @@ final class Stale_Order_Cleaner {
 	 * Constructor.
 	 */
 	private function __construct() {
-		add_action( 'plugins_loaded', array( $this, 'init' ) );
+		// The singleton is created on plugins_loaded at priority 20. Hooking init() onto
+		// plugins_loaded here would register it at priority 10, which has already run,
+		// so it would never be called. Initialise directly.
+		$this->init();
 	}
 
 	/**
