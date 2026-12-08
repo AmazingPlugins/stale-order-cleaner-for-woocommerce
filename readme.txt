@@ -4,7 +4,7 @@ Tags: woocommerce, orders, cleanup, pending, failed, cancelled, delete orders
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,11 @@ No. This plugin is and will remain 100% free.
 1. The Stale Order Cleaner admin page showing summary cards and scan controls.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: the plugin now initialises. In 1.0.0 the admin page and scan and delete actions never loaded.
+* Fix: Draft orders are now counted, scanned and deleted (WooCommerce stores them as checkout-draft).
+* Declare compatibility with High-Performance Order Storage.
 
 = 1.0.0 =
 * Initial release.

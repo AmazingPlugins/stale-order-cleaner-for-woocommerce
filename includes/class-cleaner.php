@@ -114,7 +114,8 @@ class SOC_Cleaner {
 	 */
 	private function build_query_args( $status, $age_days, $count ) {
 		$args = array(
-			'status'  => str_replace( 'wc-', '', $status ),
+			// WooCommerce stores drafts as 'checkout-draft'; this plugin calls them 'wc-draft'.
+			'status'  => 'wc-draft' === $status ? 'checkout-draft' : str_replace( 'wc-', '', $status ),
 			'limit'   => $count ? -1 : -1,
 			'return'  => $count ? 'ids' : 'objects',
 			'orderby' => 'date',

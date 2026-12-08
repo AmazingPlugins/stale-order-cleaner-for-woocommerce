@@ -3,7 +3,7 @@
  * Plugin Name: Stale Order Cleaner for WooCommerce
  * Plugin URI:  https://amazingplugins.com/plugins/stale-order-cleaner/
  * Description: Find and delete stale WooCommerce orders - pending, failed, cancelled, draft, and trashed - in one click. Declutter your orders table.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      AmazingPlugins
  * Author URI:  https://amazingplugins.com
  * License:     GPL v2 or later
@@ -20,6 +20,16 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// Declare compatibility with High-Performance Order Storage (custom order tables).
+add_action(
+	'before_woocommerce_init',
+	static function () {
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		}
+	}
+);
+
 /**
  * Main plugin class.
  */
@@ -28,7 +38,7 @@ final class Stale_Order_Cleaner {
 	/**
 	 * Plugin version.
 	 */
-	const VERSION = '1.0.0';
+	const VERSION = '1.0.1';
 
 	/**
 	 * Plugin file.
@@ -56,7 +66,10 @@ final class Stale_Order_Cleaner {
 	 * Constructor.
 	 */
 	private function __construct() {
-		add_action( 'plugins_loaded', array( $this, 'init' ) );
+		// The singleton is created on plugins_loaded at priority 20. Hooking init() onto
+		// plugins_loaded here would register it at priority 10, which has already run,
+		// so it would never be called. Initialise directly.
+		$this->init();
 	}
 
 	/**
