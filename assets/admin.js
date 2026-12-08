@@ -43,6 +43,7 @@
 
       this.setLoading('Scanning...');
       $('#soc-results').hide();
+      $('#soc-order-list').empty();
 
       $.post(socData.ajaxUrl, {
         action: 'soc_scan',
@@ -61,22 +62,95 @@
       }
 
       var data = response.data;
-      var html = '';
+      var $box = $('<div>');
 
       if (data.total > 0) {
-        html += '<div class="soc-result-success">' + data.i18n.found + '</div>';
-        $('#soc-btn-delete').prop('disabled', false).data('filters', this.getFilters());
+        var filters = this.getFilters();
+        $box.addClass('soc-result-success').text(data.i18n.found);
+        $('#soc-btn-delete')
+          .prop('disabled', false)
+          .text(data.i18n.deleteLabel)
+          .data('filters', filters)
+          .data('total', data.total);
+        this.loadList(1, filters);
       } else {
-        html += '<div class="soc-result-empty">' + data.i18n.none + '</div>';
+        $box.addClass('soc-result-empty').text(data.i18n.none);
         $('#soc-btn-delete').prop('disabled', true);
       }
 
       $('#soc-results').show();
-      $('#soc-results-table').html(html);
+      $('#soc-results-table').empty().append($box);
+    },
+
+    loadList: function (page, filters) {
+      var self = this;
+      var $list = $('#soc-order-list');
+      $list.empty().append($('<p>').text(socData.i18n.loadingList));
+
+      $.post(socData.ajaxUrl, {
+        action: 'soc_list',
+        statuses: filters.statuses,
+        age_days: filters.ageDays,
+        page: page,
+        nonce: socData.nonce
+      }, function (response) {
+        if (!response.success) {
+          $list.empty().append($('<div class="soc-result-error">').text(response.data.message || socData.i18n.error));
+          return;
+        }
+        self.renderList(response.data, filters);
+      }).fail(function () {
+        $list.empty().append($('<div class="soc-result-error">').text(socData.i18n.error));
+      });
+    },
+
+    renderList: function (data, filters) {
+      var self = this;
+      var i18n = socData.i18n;
+      var $list = $('#soc-order-list').empty();
+
+      if (!data.rows.length) {
+        return;
+      }
+
+      var $table = $('<table class="widefat striped soc-table">');
+      var $head = $('<tr>');
+      [i18n.colOrder, i18n.colDate, i18n.colStatus, i18n.colCustomer, i18n.colTotal].forEach(function (label) {
+        $head.append($('<th scope="col">').text(label));
+      });
+      $table.append($('<thead>').append($head));
+
+      var $body = $('<tbody>');
+      data.rows.forEach(function (row) {
+        var $tr = $('<tr>');
+        var $link = $('<a>').text('#' + row.number);
+        if (/^https?:\/\//i.test(row.edit_url || '')) {
+          $link.attr('href', row.edit_url);
+        }
+        $tr.append($('<td>').append($link));
+        $tr.append($('<td>').text(row.date));
+        $tr.append($('<td>').text(row.status));
+        $tr.append($('<td>').text(row.customer || i18n.noCustomer));
+        $tr.append($('<td>').text(row.total));
+        $body.append($tr);
+      });
+      $table.append($body);
+      $list.append($table);
+
+      if (data.pages > 1) {
+        var $nav = $('<div class="soc-pager">');
+        var $prev = $('<button type="button" class="button">').text(i18n.previous).prop('disabled', data.page <= 1);
+        var $next = $('<button type="button" class="button">').text(i18n.next).prop('disabled', data.page >= data.pages);
+        $prev.on('click', function () { self.loadList(data.page - 1, filters); });
+        $next.on('click', function () { self.loadList(data.page + 1, filters); });
+        $nav.append($prev).append($('<span class="soc-pager-label">').text(data.label)).append($next);
+        $list.append($nav);
+      }
     },
 
     deleteOrders: function () {
-      if (!confirm(socData.i18n.confirmDelete)) {
+      var total = $('#soc-btn-delete').data('total') || 0;
+      if (!confirm(socData.i18n.confirmDelete.replace('%d', total))) {
         return;
       }
 
@@ -110,9 +184,8 @@
     },
 
     showError: function (message) {
-      var html = '<div class="soc-result-error">' + message + '</div>';
       $('#soc-results').show();
-      $('#soc-results-table').html(html);
+      $('#soc-results-table').empty().append($('<div class="soc-result-error">').text(message));
     },
 
     onError: function () {

@@ -149,4 +149,113 @@ class Test_Admin extends TestCase {
 			$this->assertIsInt( $data['data']['total'] );
 		}
 	}
+
+	/**
+	 * Reset toggles and query mock after each test.
+	 */
+	protected function tearDown(): void {
+		unset( $GLOBALS['soc_test_nonce_ok'], $GLOBALS['soc_test_can'] );
+		WC_Order_Query::reset();
+		parent::tearDown();
+	}
+
+	/**
+	 * Run an AJAX handler and return the decoded JSON it sent.
+	 *
+	 * @param string $method Handler method on SOC_Admin.
+	 *
+	 * @return array
+	 */
+	private function call_ajax( $method ) {
+		try {
+			$this->admin->$method();
+		} catch ( SOC_Test_Exit $e ) {
+			return $e->get_data();
+		}
+		$this->fail( 'Expected SOC_Test_Exit exception' );
+	}
+
+	/**
+	 * The page has a container for the order list and the new button label.
+	 */
+	public function test_render_page_has_order_list_container() {
+		ob_start();
+		$this->admin->render_page();
+		$output = ob_get_clean();
+
+		$this->assertStringContainsString( 'soc-order-list', $output );
+		$this->assertStringNotContainsString( 'Delete Selected', $output );
+	}
+
+	/**
+	 * Listing without statuses is an error.
+	 */
+	public function test_ajax_list_empty_statuses_returns_error() {
+		$_POST = array( 'statuses' => array(), 'age_days' => 30, 'nonce' => 'x' );
+
+		$this->assertFalse( $this->call_ajax( 'ajax_list' )['success'] );
+	}
+
+	/**
+	 * Listing returns rows, totals and a page label.
+	 */
+	public function test_ajax_list_returns_page() {
+		$orders = array();
+		for ( $i = 1; $i <= 30; $i++ ) {
+			$orders[] = new WC_Order( $i );
+		}
+		WC_Order_Query::$orders = $orders;
+		$_POST                  = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 30, 'page' => '2', 'nonce' => 'x' );
+
+		$data = $this->call_ajax( 'ajax_list' );
+
+		$this->assertTrue( $data['success'] );
+		$this->assertCount( 5, $data['data']['rows'] );
+		$this->assertSame( 30, $data['data']['total'] );
+		$this->assertSame( 2, $data['data']['pages'] );
+		$this->assertSame( 'Page 2 of 2', $data['data']['label'] );
+	}
+
+	/**
+	 * The scan sends a label that says how many orders delete will remove.
+	 */
+	public function test_ajax_scan_sends_delete_label() {
+		WC_Order_Query::$orders = array( new WC_Order( 1 ), new WC_Order( 2 ) );
+		$_POST                  = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'x' );
+
+		$data = $this->call_ajax( 'ajax_scan' );
+
+		$this->assertSame( 2, $data['data']['total'] );
+		$this->assertSame( 'Delete all 2 matching orders', $data['data']['i18n']['deleteLabel'] );
+	}
+
+	/**
+	 * Every action refuses a bad nonce.
+	 */
+	public function test_ajax_actions_reject_bad_nonce() {
+		$GLOBALS['soc_test_nonce_ok'] = false;
+		$_POST                        = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'bad' );
+
+		foreach ( array( 'ajax_scan', 'ajax_list', 'ajax_delete' ) as $method ) {
+			$data = $this->call_ajax( $method );
+			$this->assertFalse( $data['success'], "$method should reject a bad nonce" );
+			$this->assertSame( 'Security check failed.', $data['data']['message'] );
+		}
+		$this->assertSame( 0, WC_Order_Query::$queries, 'No query may run after a failed nonce check' );
+	}
+
+	/**
+	 * Every action refuses a user without manage_woocommerce.
+	 */
+	public function test_ajax_actions_reject_missing_capability() {
+		$GLOBALS['soc_test_can'] = false;
+		$_POST                   = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'x' );
+
+		foreach ( array( 'ajax_scan', 'ajax_list', 'ajax_delete' ) as $method ) {
+			$data = $this->call_ajax( $method );
+			$this->assertFalse( $data['success'], "$method should reject a user without the capability" );
+			$this->assertSame( 'You do not have permission to do this.', $data['data']['message'] );
+		}
+		$this->assertSame( 0, WC_Order_Query::$queries, 'No query may run without the capability' );
+	}
 }

@@ -33,6 +33,7 @@ class SOC_Admin {
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ), 50 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_soc_scan', array( $this, 'ajax_scan' ) );
+		add_action( 'wp_ajax_soc_list', array( $this, 'ajax_list' ) );
 		add_action( 'wp_ajax_soc_delete', array( $this, 'ajax_delete' ) );
 	}
 
@@ -82,7 +83,17 @@ class SOC_Admin {
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( 'soc_nonce' ),
 				'i18n'    => array(
-					'confirmDelete' => esc_html__( 'Are you sure you want to permanently delete these orders? This cannot be undone.', 'stale-order-cleaner' ),
+					/* translators: %d number of orders */
+					'confirmDelete' => esc_html__( 'Are you sure you want to permanently delete %d orders? This cannot be undone.', 'stale-order-cleaner' ),
+					'loadingList'   => esc_html__( 'Loading orders…', 'stale-order-cleaner' ),
+					'previous'      => esc_html__( 'Previous', 'stale-order-cleaner' ),
+					'next'          => esc_html__( 'Next', 'stale-order-cleaner' ),
+					'colOrder'      => esc_html__( 'Order', 'stale-order-cleaner' ),
+					'colDate'       => esc_html__( 'Date', 'stale-order-cleaner' ),
+					'colStatus'     => esc_html__( 'Status', 'stale-order-cleaner' ),
+					'colCustomer'   => esc_html__( 'Customer', 'stale-order-cleaner' ),
+					'colTotal'      => esc_html__( 'Total', 'stale-order-cleaner' ),
+					'noCustomer'    => esc_html__( 'No name', 'stale-order-cleaner' ),
 					'deleting'      => esc_html__( 'Deleting…', 'stale-order-cleaner' ),
 					'error'         => esc_html__( 'Something went wrong. Please try again.', 'stale-order-cleaner' ),
 					'emptyFilter'   => esc_html__( 'Select at least one order status to scan.', 'stale-order-cleaner' ),
@@ -135,7 +146,7 @@ class SOC_Admin {
 						<?php echo esc_html__( 'Scan Orders', 'stale-order-cleaner' ); ?>
 					</button>
 					<button type="button" class="button button-primary soc-btn-delete" id="soc-btn-delete" disabled>
-						<?php echo esc_html__( 'Delete Selected', 'stale-order-cleaner' ); ?>
+						<?php echo esc_html__( 'Delete matching orders', 'stale-order-cleaner' ); ?>
 					</button>
 				</div>
 			</div>
@@ -144,6 +155,7 @@ class SOC_Admin {
 			<div id="soc-results" class="soc-results" style="display:none;">
 				<h2><?php echo esc_html__( 'Results', 'stale-order-cleaner' ); ?></h2>
 				<div id="soc-results-table"></div>
+				<div id="soc-order-list" class="soc-order-list"></div>
 			</div>
 
 			<!-- Loading indicator -->
@@ -194,9 +206,39 @@ class SOC_Admin {
 				'total' => $result['total'],
 				'i18n'  => array(
 					/* translators: %d number of orders found */
-					'found' => sprintf( _n( '%d order found', '%d orders found', $result['total'], 'stale-order-cleaner' ), $result['total'] ),
-					'none'  => __( 'No stale orders match your filters.', 'stale-order-cleaner' ),
+					'found'       => sprintf( _n( '%d order found', '%d orders found', $result['total'], 'stale-order-cleaner' ), $result['total'] ),
+					'none'        => __( 'No stale orders match your filters.', 'stale-order-cleaner' ),
+					/* translators: %d number of orders */
+					'deleteLabel' => sprintf( _n( 'Delete %d matching order', 'Delete all %d matching orders', $result['total'], 'stale-order-cleaner' ), $result['total'] ),
 				),
+			)
+		);
+	}
+
+	/**
+	 * AJAX: one page of the orders that match the filters (read-only).
+	 */
+	public function ajax_list() {
+		$this->verify_request();
+
+		$statuses = isset( $_POST['statuses'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['statuses'] ) ) : array();
+		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
+		$page     = isset( $_POST['page'] ) ? max( 1, absint( $_POST['page'] ) ) : 1;
+
+		if ( empty( $statuses ) ) {
+			wp_send_json_error( array( 'message' => __( 'Select at least one order status.', 'stale-order-cleaner' ) ) );
+		}
+
+		$result = $this->cleaner->list_orders( $statuses, $age_days, $page );
+
+		wp_send_json_success(
+			array(
+				'rows'  => $result['rows'],
+				'total' => $result['total'],
+				'pages' => $result['pages'],
+				'page'  => $result['page'],
+				/* translators: 1: current page, 2: total pages */
+				'label' => sprintf( __( 'Page %1$d of %2$d', 'stale-order-cleaner' ), $result['page'], max( 1, $result['pages'] ) ),
 			)
 		);
 	}

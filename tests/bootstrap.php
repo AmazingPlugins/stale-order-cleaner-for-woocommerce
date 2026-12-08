@@ -76,13 +76,13 @@ if ( ! function_exists( 'wp_create_nonce' ) ) {
 
 if ( ! function_exists( 'check_ajax_referer' ) ) {
 	function check_ajax_referer( $action, $query_arg = false, $die = true ) {
-		return true;
+		return ! isset( $GLOBALS['soc_test_nonce_ok'] ) || $GLOBALS['soc_test_nonce_ok'];
 	}
 }
 
 if ( ! function_exists( 'current_user_can' ) ) {
 	function current_user_can( $capability ) {
-		return true;
+		return ! isset( $GLOBALS['soc_test_can'] ) || $GLOBALS['soc_test_can'];
 	}
 }
 
@@ -216,6 +216,18 @@ if ( ! function_exists( 'wp_send_json_error' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $name, $default = false ) {
+		return 'date_format' === $name ? 'Y-m-d' : $default;
+	}
+}
+
+if ( ! function_exists( 'wp_strip_all_tags' ) ) {
+	function wp_strip_all_tags( $text ) {
+		return trim( strip_tags( $text ) );
+	}
+}
+
 if ( ! function_exists( 'wp_json_encode' ) ) {
 	function wp_json_encode( $data ) {
 		return json_encode( $data );
@@ -229,14 +241,47 @@ class WC_Order {
 	public $id;
 	public $status;
 	public $data_store;
+	public $number;
+	public $first = '';
+	public $last = '';
+	public $total_html = '<span class="amount">&#36;10.00</span>';
 
 	public function __construct( $id = 0 ) {
 		$this->id     = $id;
+		$this->number = (string) $id;
 		$this->status = 'pending';
 	}
 
 	public function get_id() {
 		return $this->id;
+	}
+
+	public function get_order_number() {
+		return $this->number;
+	}
+
+	public function get_status() {
+		return $this->status;
+	}
+
+	public function get_date_created() {
+		return new SOC_Test_Date();
+	}
+
+	public function get_billing_first_name() {
+		return $this->first;
+	}
+
+	public function get_billing_last_name() {
+		return $this->last;
+	}
+
+	public function get_formatted_order_total() {
+		return $this->total_html;
+	}
+
+	public function get_edit_order_url() {
+		return 'http://example.com/wp-admin/post.php?post=' . $this->id . '&action=edit';
 	}
 
 	public function delete( $force = false ) {
@@ -245,9 +290,25 @@ class WC_Order {
 }
 
 /**
+ * Minimal stand-in for WC_DateTime.
+ */
+class SOC_Test_Date {
+	public function date_i18n( $format = '' ) {
+		return '2026-01-15';
+	}
+}
+
+/**
  * Mock WooCommerce Order Query.
+ *
+ * Set WC_Order_Query::$orders to the orders the next query should "find".
+ * The args of the last query are kept in WC_Order_Query::$last_args.
  */
 class WC_Order_Query {
+	public static $orders    = array();
+	public static $last_args = null;
+	public static $queries   = 0;
+
 	private $args;
 
 	public function __construct( $args = array() ) {
@@ -255,7 +316,29 @@ class WC_Order_Query {
 	}
 
 	public function get_orders() {
-		return array();
+		self::$last_args = $this->args;
+		++self::$queries;
+
+		if ( empty( $this->args['paginate'] ) ) {
+			return self::$orders;
+		}
+
+		$limit = isset( $this->args['limit'] ) ? (int) $this->args['limit'] : -1;
+		$paged = isset( $this->args['page'] ) ? (int) $this->args['page'] : 1;
+		$total = count( self::$orders );
+
+		$result                = new stdClass();
+		$result->total         = $total;
+		$result->max_num_pages = $limit > 0 ? (int) ceil( $total / $limit ) : 1;
+		$result->orders        = $limit > 0 ? array_slice( self::$orders, ( $paged - 1 ) * $limit, $limit ) : self::$orders;
+
+		return $result;
+	}
+
+	public static function reset() {
+		self::$orders    = array();
+		self::$last_args = null;
+		self::$queries   = 0;
 	}
 }
 
