@@ -2,9 +2,9 @@
 Contributors: amazingplugins
 Tags: woocommerce, orders, cleanup, pending, failed, cancelled, delete orders
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,7 +80,7 @@ No. This plugin is and will remain 100% free.
 
 == Changelog ==
 
-= Unreleased =
+= 1.1.0 =
 * New: move to the trash. Matching orders can be moved to the WooCommerce trash (the default) and restored from WooCommerce > Orders > Trash, or deleted permanently. Orders already in the trash are reported and left as they are. If the trash is off (EMPTY_TRASH_DAYS is 0) the option is disabled and a trash request is refused without changing anything.
 * New: after a scan, a paged list of the matching orders (order number, date, status, customer name, total) with a link to each order.
 * New: Export CSV button. Downloads the matching orders (order number, date, status, total, currency, payment method, customer name) in batches, so large stores work. No email, phone or address.
