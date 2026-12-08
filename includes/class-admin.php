@@ -85,9 +85,8 @@ class SOC_Admin {
 				'exportUrl' => admin_url( 'admin-post.php' ),
 				'nonce'     => wp_create_nonce( 'soc_nonce' ),
 				'i18n'      => array(
-					/* translators: %d number of orders */
-					'confirmDelete' => esc_html__( 'Are you sure you want to permanently delete %d orders? This cannot be undone.', 'stale-order-cleaner' ),
 					'loadingList'   => esc_html__( 'Loading orders…', 'stale-order-cleaner' ),
+					'deleteIdle'    => esc_html__( 'Delete matching orders', 'stale-order-cleaner' ),
 					'previous'      => esc_html__( 'Previous', 'stale-order-cleaner' ),
 					'next'          => esc_html__( 'Next', 'stale-order-cleaner' ),
 					'colOrder'      => esc_html__( 'Order', 'stale-order-cleaner' ),
@@ -142,6 +141,32 @@ class SOC_Admin {
 						</select>
 					</div>
 				</div>
+
+				<?php $trash_ok = SOC_Cleaner::trash_available(); ?>
+				<fieldset class="soc-mode">
+					<legend><strong><?php echo esc_html__( 'When I delete:', 'stale-order-cleaner' ); ?></strong></legend>
+					<label class="soc-radio">
+						<input type="radio" name="soc_mode" value="trash" <?php checked( $trash_ok ); ?> <?php disabled( ! $trash_ok ); ?>>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %d number of days the trash is kept */
+								_n( 'Move to the trash (can be restored for %d day)', 'Move to the trash (can be restored for %d days)', max( 1, SOC_Cleaner::trash_days() ), 'stale-order-cleaner' ),
+								SOC_Cleaner::trash_days()
+							)
+						);
+						?>
+					</label>
+					<label class="soc-radio">
+						<input type="radio" name="soc_mode" value="delete" <?php checked( ! $trash_ok ); ?>>
+						<?php echo esc_html__( 'Delete permanently (cannot be undone)', 'stale-order-cleaner' ); ?>
+					</label>
+					<?php if ( ! $trash_ok ) : ?>
+						<p class="description soc-mode-note">
+							<?php echo esc_html__( 'The trash is turned off on this site (EMPTY_TRASH_DAYS is 0 in wp-config.php), so orders cannot be moved there.', 'stale-order-cleaner' ); ?>
+						</p>
+					<?php endif; ?>
+				</fieldset>
 
 				<div class="soc-actions">
 					<button type="button" class="button soc-btn-scan" id="soc-btn-scan">
@@ -204,17 +229,45 @@ class SOC_Admin {
 			wp_send_json_error( array( 'message' => __( 'Select at least one order status.', 'stale-order-cleaner' ) ) );
 		}
 
-		$result = $this->cleaner->delete_orders( $statuses, $age_days, true );
+		// Ask for trash-mode counts so orders already in the trash are reported separately.
+		$result    = $this->cleaner->delete_orders( $statuses, $age_days, true, true );
+		$total     = $result['total'];
+		$already   = $result['skipped'];
+		$trashable = $total - $already;
+		$days      = SOC_Cleaner::trash_days();
+
+		$confirm_trash = sprintf(
+			/* translators: %d number of orders */
+			_n( 'Move %d order to the trash?', 'Move %d orders to the trash?', $trashable, 'stale-order-cleaner' ),
+			$trashable
+		) . ' ' . sprintf(
+			/* translators: %d number of days */
+			_n( 'Orders in the trash can be restored from WooCommerce > Orders > Trash for %d day.', 'Orders in the trash can be restored from WooCommerce > Orders > Trash for %d days.', max( 1, $days ), 'stale-order-cleaner' ),
+			$days
+		);
+
+		if ( $already > 0 ) {
+			$confirm_trash .= ' ' . $this->already_in_trash_note( $already );
+		}
 
 		wp_send_json_success(
 			array(
-				'total' => $result['total'],
-				'i18n'  => array(
+				'total'           => $total,
+				'trashable'       => $trashable,
+				'already_trashed' => $already,
+				'i18n'            => array(
 					/* translators: %d number of orders found */
-					'found'       => sprintf( _n( '%d order found', '%d orders found', $result['total'], 'stale-order-cleaner' ), $result['total'] ),
-					'none'        => __( 'No stale orders match your filters.', 'stale-order-cleaner' ),
+					'found'         => sprintf( _n( '%d order found', '%d orders found', $total, 'stale-order-cleaner' ), $total ),
+					'none'          => __( 'No stale orders match your filters.', 'stale-order-cleaner' ),
 					/* translators: %d number of orders */
-					'deleteLabel' => sprintf( _n( 'Delete %d matching order', 'Delete all %d matching orders', $result['total'], 'stale-order-cleaner' ), $result['total'] ),
+					'deleteLabel'   => sprintf( _n( 'Delete %d matching order', 'Delete all %d matching orders', $total, 'stale-order-cleaner' ), $total ),
+					'trashLabel'    => $trashable > 0
+						/* translators: %d number of orders */
+						? sprintf( _n( 'Move %d order to the trash', 'Move %d orders to the trash', $trashable, 'stale-order-cleaner' ), $trashable )
+						: __( 'Nothing to move: these orders are already in the trash', 'stale-order-cleaner' ),
+					/* translators: %d number of orders */
+					'confirmDelete' => sprintf( _n( 'Are you sure you want to permanently delete %d order? This cannot be undone.', 'Are you sure you want to permanently delete %d orders? This cannot be undone.', $total, 'stale-order-cleaner' ), $total ),
+					'confirmTrash'  => $confirm_trash,
 				),
 			)
 		);
@@ -261,16 +314,84 @@ class SOC_Admin {
 			wp_send_json_error( array( 'message' => __( 'Select at least one order status.', 'stale-order-cleaner' ) ) );
 		}
 
-		$result = $this->cleaner->delete_orders( $statuses, $age_days, false );
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : '';
+
+		if ( ! in_array( $mode, array( 'trash', 'delete' ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Choose whether to move the orders to the trash or delete them permanently.', 'stale-order-cleaner' ) ) );
+		}
+
+		$to_trash = 'trash' === $mode;
+
+		// Refuse rather than turn "move to the trash" into a permanent delete.
+		if ( $to_trash && ! SOC_Cleaner::trash_available() ) {
+			wp_send_json_error( array( 'message' => __( 'The trash is turned off on this site (EMPTY_TRASH_DAYS is 0), so orders cannot be moved there. Nothing was changed. Choose "Delete permanently" or turn the trash on in wp-config.php.', 'stale-order-cleaner' ) ) );
+		}
+
+		$result = $this->cleaner->delete_orders( $statuses, $age_days, false, $to_trash );
+
+		if ( $to_trash ) {
+			$parts = array();
+
+			if ( $result['trashed'] > 0 ) {
+				$days    = SOC_Cleaner::trash_days();
+				$parts[] = sprintf(
+					/* translators: %d number of orders */
+					_n( '%d order moved to the trash.', '%d orders moved to the trash.', $result['trashed'], 'stale-order-cleaner' ),
+					$result['trashed']
+				);
+				$parts[] = sprintf(
+					/* translators: %d number of days */
+					_n( 'Restore them from WooCommerce > Orders > Trash within %d day, before WooCommerce empties the trash.', 'Restore them from WooCommerce > Orders > Trash within %d days, before WooCommerce empties the trash.', $days, 'stale-order-cleaner' ),
+					$days
+				);
+			} else {
+				$parts[] = __( 'No orders were moved to the trash.', 'stale-order-cleaner' );
+			}
+
+			if ( $result['skipped'] > 0 ) {
+				$parts[] = $this->already_in_trash_note( $result['skipped'] );
+			}
+
+			if ( $result['deleted'] > 0 ) {
+				$parts[] = sprintf(
+					/* translators: %d number of orders */
+					_n( '%d order could not be moved to the trash and was deleted permanently.', '%d orders could not be moved to the trash and were deleted permanently.', $result['deleted'], 'stale-order-cleaner' ),
+					$result['deleted']
+				);
+			}
+
+			$done = implode( ' ', $parts );
+		} else {
+			/* translators: %d number of orders deleted */
+			$done = sprintf( _n( '%d order deleted.', '%d orders deleted.', $result['deleted'], 'stale-order-cleaner' ), $result['deleted'] );
+		}
+
+		ob_start();
+		$this->render_cards();
 
 		wp_send_json_success(
 			array(
 				'deleted' => $result['deleted'],
-				'i18n'    => array(
-					/* translators: %d number of orders deleted */
-					'done' => sprintf( _n( '%d order deleted.', '%d orders deleted.', $result['deleted'], 'stale-order-cleaner' ), $result['deleted'] ),
-				),
+				'trashed' => $result['trashed'],
+				'skipped' => $result['skipped'],
+				'cards'   => ob_get_clean(),
+				'i18n'    => array( 'done' => $done ),
 			)
+		);
+	}
+
+	/**
+	 * Sentence about orders that were already in the trash.
+	 *
+	 * @param int $count Number of orders.
+	 *
+	 * @return string
+	 */
+	private function already_in_trash_note( $count ) {
+		return sprintf(
+			/* translators: %d number of orders */
+			_n( '%d order is already in the trash and was left alone.', '%d orders are already in the trash and were left alone.', $count, 'stale-order-cleaner' ),
+			$count
 		);
 	}
 

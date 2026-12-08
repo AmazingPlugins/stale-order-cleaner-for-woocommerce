@@ -3,6 +3,8 @@
   'use strict';
 
   var SOC = {
+    lastScan: null,
+
     init: function () {
       this.bindEvents();
     },
@@ -11,6 +13,7 @@
       $('#soc-btn-scan').on('click', $.proxy(this.scan, this));
       $('#soc-btn-delete').on('click', $.proxy(this.deleteOrders, this));
       $('#soc-btn-export').on('click', $.proxy(this.exportCsv, this));
+      $('input[name="soc_mode"]').on('change', $.proxy(this.updateDeleteButton, this));
     },
 
     getFilters: function () {
@@ -69,14 +72,13 @@
       if (data.total > 0) {
         var filters = this.getFilters();
         $box.addClass('soc-result-success').text(data.i18n.found);
-        $('#soc-btn-delete')
-          .prop('disabled', false)
-          .text(data.i18n.deleteLabel)
-          .data('filters', filters)
-          .data('total', data.total);
+        this.lastScan = data;
+        $('#soc-btn-delete').data('filters', filters);
+        this.updateDeleteButton();
         $('#soc-btn-export').prop('disabled', false).data('filters', filters);
         this.loadList(1, filters);
       } else {
+        this.lastScan = null;
         $box.addClass('soc-result-empty').text(data.i18n.none);
         $('#soc-btn-delete').prop('disabled', true);
         $('#soc-btn-export').prop('disabled', true);
@@ -84,6 +86,24 @@
 
       $('#soc-results').show();
       $('#soc-results-table').empty().append($box);
+    },
+
+    getMode: function () {
+      return $('input[name="soc_mode"]:checked').val() || 'delete';
+    },
+
+    // The button says what it will do for the chosen mode: move to the trash, or delete for good.
+    updateDeleteButton: function () {
+      var data = this.lastScan;
+      if (!data) {
+        return;
+      }
+      var $btn = $('#soc-btn-delete');
+      if (this.getMode() === 'trash') {
+        $btn.text(data.i18n.trashLabel).prop('disabled', data.trashable === 0);
+      } else {
+        $btn.text(data.i18n.deleteLabel).prop('disabled', false);
+      }
     },
 
     loadList: function (page, filters) {
@@ -172,8 +192,12 @@
     },
 
     deleteOrders: function () {
-      var total = $('#soc-btn-delete').data('total') || 0;
-      if (!confirm(socData.i18n.confirmDelete.replace('%d', total))) {
+      var scan = this.lastScan;
+      var mode = this.getMode();
+      if (!scan) {
+        return;
+      }
+      if (!confirm(mode === 'trash' ? scan.i18n.confirmTrash : scan.i18n.confirmDelete)) {
         return;
       }
 
@@ -188,6 +212,7 @@
 
       $.post(socData.ajaxUrl, {
         action: 'soc_delete',
+        mode: mode,
         statuses: filters.statuses,
         age_days: filters.ageDays,
         nonce: socData.nonce
@@ -202,8 +227,14 @@
         return;
       }
 
-      // Reload page to refresh card counts after successful deletion
-      window.location.reload();
+      // Show what happened, refresh the summary cards (server-rendered markup), and make the next action need a new scan.
+      this.lastScan = null;
+      $('#soc-cards').html(response.data.cards);
+      $('#soc-order-list').empty();
+      $('#soc-results').show();
+      $('#soc-results-table').empty().append($('<div class="soc-result-success">').text(response.data.i18n.done));
+      $('#soc-btn-delete').prop('disabled', true).text(socData.i18n.deleteIdle);
+      $('#soc-btn-export').prop('disabled', true);
     },
 
     showError: function (message) {

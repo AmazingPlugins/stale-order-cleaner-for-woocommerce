@@ -16,7 +16,11 @@
     "classmap": ["includes/"]
   },
   "scripts": {
-    "test": "phpunit",
+    "test": [
+      "phpunit",
+      "@putenv SOC_TEST_TRASH_DAYS=0",
+      "phpunit --filter Trash_Off"
+    ],
     "test:coverage": "phpunit --coverage-html build/coverage"
   },
   "config": {

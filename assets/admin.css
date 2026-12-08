@@ -226,3 +226,28 @@
     overflow-x: auto;
   }
 }
+
+/* Delete mode */
+.soc-mode {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.soc-mode legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #50575e;
+}
+
+.soc-radio {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.soc-mode-note {
+  margin: 6px 0 0;
+}
