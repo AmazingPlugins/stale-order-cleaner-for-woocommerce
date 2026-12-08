@@ -4,7 +4,7 @@ Tags: woocommerce, orders, cleanup, pending, failed, cancelled, delete orders
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,7 +88,7 @@ No. This plugin is and will remain 100% free.
 
 == Changelog ==
 
-= Unreleased =
+= 1.2.0 =
 * New: moving to the trash and deleting now run in batches of 100 orders. The page shows progress ("300 orders moved to the trash so far, 950 left") and has a Stop button. Stopping, or a failed request, tells you how many orders were handled and how many are still waiting.
 * Changed: the age cutoff is fixed when a run starts, so an order that becomes old enough halfway, or a new order a customer places meanwhile, is never picked up by the same run. With no age filter, orders created after the run started are left alone.
 * Changed: a batch that makes no progress ends the run with a message instead of repeating.
