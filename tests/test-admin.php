@@ -319,4 +319,29 @@ class Test_Admin extends TestCase {
 		}
 		$this->assertSame( 0, WC_Order_Query::$queries );
 	}
+
+	/**
+	 * Scan, list, delete and export all treat a statuses value that is not a list of strings as "no statuses",
+	 * and none of them touches an order.
+	 */
+	public function test_every_action_rejects_statuses_that_are_not_a_list_of_strings() {
+		foreach ( array( 'wc-pending', array( array( 'wc-pending' ) ), array( array() ) ) as $statuses ) {
+			foreach ( array( 'ajax_scan', 'ajax_list', 'ajax_delete' ) as $action ) {
+				$_POST = array( 'statuses' => $statuses, 'age_days' => 30, 'mode' => 'trash', 'nonce' => 'x' );
+				$data  = $this->call_ajax( $action );
+				$this->assertFalse( $data['success'], $action . ' should refuse ' . wp_json_encode( $statuses ) );
+				$this->assertSame( 'Select at least one order status.', $data['data']['message'] );
+			}
+		}
+		$this->assertSame( 0, WC_Order_Query::$queries );
+	}
+
+	/**
+	 * A mixed list keeps its string values and drops the rest.
+	 */
+	public function test_mixed_statuses_keep_only_the_strings() {
+		$_POST = array( 'statuses' => array( 'wc-pending', array( 'x' ), 'wc-failed' ), 'age_days' => 30, 'nonce' => 'x' );
+		$data  = $this->call_ajax( 'ajax_scan' );
+		$this->assertTrue( $data['success'] );
+	}
 }

@@ -222,7 +222,7 @@ class SOC_Admin {
 	public function ajax_scan() {
 		$this->verify_request();
 
-		$statuses = isset( $_POST['statuses'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['statuses'] ) ) : array();
+		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
 
 		if ( empty( $statuses ) ) {
@@ -279,7 +279,7 @@ class SOC_Admin {
 	public function ajax_list() {
 		$this->verify_request();
 
-		$statuses = isset( $_POST['statuses'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['statuses'] ) ) : array();
+		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
 		$page     = isset( $_POST['page'] ) ? max( 1, absint( $_POST['page'] ) ) : 1;
 
@@ -307,7 +307,7 @@ class SOC_Admin {
 	public function ajax_delete() {
 		$this->verify_request();
 
-		$statuses = isset( $_POST['statuses'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['statuses'] ) ) : array();
+		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
 
 		if ( empty( $statuses ) ) {
@@ -381,6 +381,31 @@ class SOC_Admin {
 	}
 
 	/**
+	 * The statuses sent with a request, as a list of plain strings.
+	 *
+	 * Anything that is not a list (a single string, a nested array) gives an empty list, so the caller answers
+	 * "Select at least one order status" instead of failing on the input.
+	 *
+	 * @return string[]
+	 */
+	private function request_statuses() {
+		$raw = isset( $_POST['statuses'] ) ? wp_unslash( $_POST['statuses'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce is checked by the caller, each value is sanitized below.
+
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+
+		$statuses = array();
+		foreach ( $raw as $value ) {
+			if ( is_string( $value ) ) {
+				$statuses[] = sanitize_text_field( $value );
+			}
+		}
+
+		return $statuses;
+	}
+
+	/**
 	 * Sentence about orders that were already in the trash.
 	 *
 	 * @param int $count Number of orders.
@@ -412,8 +437,7 @@ class SOC_Admin {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'stale-order-cleaner' ), '', array( 'response' => 403 ) );
 		}
 
-		$raw      = isset( $_POST['statuses'] ) ? wp_unslash( $_POST['statuses'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below.
-		$statuses = is_array( $raw ) ? array_map( 'sanitize_text_field', $raw ) : array();
+		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
 
 		if ( empty( $statuses ) ) {
