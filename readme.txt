@@ -20,9 +20,9 @@ If you've been running a WooCommerce store for a while, your orders table is pro
 
 * **Summary dashboard** - See how many stale orders you have, broken down by status, right on the plugin page.
 * **Smart filters** - Filter by order status (Pending, Failed, Cancelled, Draft, Trashed) and minimum age (7, 14, 30, 60, 90, 180, or 365 days).
-* **Dry-run scan** - Preview exactly which orders match your filters before deleting anything.
+* **Dry-run scan** - Count how many orders match your filters, shown as a total, before deleting anything. It does not list individual orders.
 * **Bulk delete** - Permanently remove matching orders with one click.
-* **100% safe** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
+* **Stale statuses only** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
 * **HPOS compatible** - Works with both legacy WooCommerce order tables and High-Performance Order Storage.
 * **Free, no ads, no upsells** - Just a clean, useful tool.
 
@@ -50,7 +50,7 @@ Pending Payment, Failed, Cancelled, Draft, and Trashed. It will never touch Comp
 
 = Can I undo a deletion? =
 
-No - deleted orders are permanently removed. Always use the Scan button first to preview which orders will be deleted.
+No - deleted orders are permanently removed. Always use the Scan button first to see how many orders match your filters. The scan shows a total, not a list of orders, so check your filters and take a database backup before deleting.
 
 = Does this work with HPOS (High-Performance Order Storage)? =
 
