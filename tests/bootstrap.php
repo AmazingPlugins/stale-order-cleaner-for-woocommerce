@@ -310,6 +310,13 @@ class WC_Order {
 	 */
 	public static $trash_is_permanent = false;
 
+	/**
+	 * Ids of orders that refuse to be deleted or trashed (something blocks it), so the call changes nothing.
+	 *
+	 * @var int[]
+	 */
+	public static $blocked_ids = array();
+
 	public $currency = 'USD';
 	public $payment = 'Credit card';
 
@@ -326,6 +333,7 @@ class WC_Order {
 	public static function reset() {
 		self::$registry           = array();
 		self::$trash_is_permanent = false;
+		self::$blocked_ids        = array();
 	}
 
 	public function get_id() {
@@ -373,6 +381,10 @@ class WC_Order {
 	}
 
 	public function delete( $force = false ) {
+		if ( in_array( $this->id, self::$blocked_ids, true ) ) {
+			return false;
+		}
+
 		if ( $force || self::$trash_is_permanent ) {
 			unset( self::$registry[ $this->id ] );
 			return true;
@@ -430,7 +442,15 @@ class WC_Order_Query {
 		self::$last_args = $this->args;
 		++self::$queries;
 
-		$orders = self::$orders;
+		// An order that was deleted for good no longer exists, so a query cannot find it.
+		$orders = array_values(
+			array_filter(
+				self::$orders,
+				function ( $order ) {
+					return ! is_a( $order, 'WC_Order' ) || ! $order->get_id() || isset( WC_Order::$registry[ $order->get_id() ] );
+				}
+			)
+		);
 		if ( self::$filter_by_status && isset( $this->args['status'] ) ) {
 			$wanted = (array) $this->args['status'];
 			$orders = array_values(
@@ -443,8 +463,14 @@ class WC_Order_Query {
 			);
 		}
 
+		$ids_only = isset( $this->args['return'] ) && 'ids' === $this->args['return'];
+		$as_ids   = function ( $list ) use ( $ids_only ) {
+			return $ids_only ? array_map( function ( $o ) { return $o->get_id(); }, $list ) : $list;
+		};
+
 		if ( empty( $this->args['paginate'] ) ) {
-			return $orders;
+			$limit = isset( $this->args['limit'] ) ? (int) $this->args['limit'] : -1;
+			return $as_ids( $limit > 0 ? array_slice( $orders, 0, $limit ) : $orders );
 		}
 
 		$limit = isset( $this->args['limit'] ) ? (int) $this->args['limit'] : -1;
@@ -454,7 +480,7 @@ class WC_Order_Query {
 		$result                = new stdClass();
 		$result->total         = $total;
 		$result->max_num_pages = $limit > 0 ? (int) ceil( $total / $limit ) : 1;
-		$result->orders        = $limit > 0 ? array_slice( $orders, ( $paged - 1 ) * $limit, $limit ) : $orders;
+		$result->orders        = $as_ids( $limit > 0 ? array_slice( $orders, ( $paged - 1 ) * $limit, $limit ) : $orders );
 
 		return $result;
 	}

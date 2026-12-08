@@ -23,7 +23,7 @@ If you've been running a WooCommerce store for a while, your orders table is pro
 * **Dry-run scan** - See how many orders match your filters before deleting anything, with a paged list of the matching orders (number, date, status, customer, total) and a link to each one.
 * **CSV export** - Download the matching orders as a CSV file before you delete them: order number, date, status, total, currency, payment method and customer name. No email address, phone number or street address.
 * **Trash first** - Move the matching orders to the WooCommerce trash so you can restore them, or delete them permanently. Moving to the trash is the default. It needs the WordPress trash to be on (EMPTY_TRASH_DAYS above 0); if the trash is off, the plugin says so and offers permanent delete only.
-* **Bulk delete** - Permanently remove matching orders with one click.
+* **Bulk delete in batches** - Trash or delete matching orders 100 at a time, with a progress line and a Stop button, so large stores do not hit PHP's memory or time limit.
 * **Stale statuses only** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
 * **HPOS compatible** - Works with both legacy WooCommerce order tables and High-Performance Order Storage.
 * **Free, no ads, no upsells** - Just a clean, useful tool.
@@ -70,6 +70,14 @@ When an order is deleted, the order record is removed but the customer account r
 
 One row per matching order: order number, date created, status, total, currency, payment method and customer name. It leaves out email addresses, phone numbers and street addresses. It uses the statuses and age from your last scan. Text that a spreadsheet could read as a formula (starting with =, +, - or @) is saved as plain text.
 
+= Can I stop a delete halfway? =
+
+Yes. Press "Stop after this batch". The batch in progress finishes, and the page tells you how many orders were handled and how many are still waiting. Run a new scan to see the rest. If a request fails, the run stops the same way and nothing is retried.
+
+= Does it work on a store with a lot of stale orders? =
+
+On a test store, trashing 21,000 orders and deleting 20,000 worked within a 256 MB PHP limit. Each request handles 100 orders, so a large cleanup takes many requests and several minutes. Keep the page open while it runs. It has not been tested on a real production store.
+
 = Is there a premium version? =
 
 No. This plugin is and will remain 100% free.
@@ -79,6 +87,12 @@ No. This plugin is and will remain 100% free.
 1. The Stale Order Cleaner admin page showing summary cards and scan controls.
 
 == Changelog ==
+
+= Unreleased =
+* New: moving to the trash and deleting now run in batches of 100 orders. The page shows progress ("300 orders moved to the trash so far, 950 left") and has a Stop button. Stopping, or a failed request, tells you how many orders were handled and how many are still waiting.
+* Changed: the age cutoff is fixed when a run starts, so an order that becomes old enough halfway, or a new order a customer places meanwhile, is never picked up by the same run. With no age filter, orders created after the run started are left alone.
+* Changed: a batch that makes no progress ends the run with a message instead of repeating.
+* Improved: on a test store, trashing 21,000 orders and deleting 20,000 stayed near 125 MB peak memory under a 256 MB PHP limit. The old delete ran out of memory on the same data.
 
 = 1.1.1 =
 * Fix: a request with a malformed status list (a single value or a nested list instead of a list of statuses) is now answered with "Select at least one order status" instead of a PHP error.

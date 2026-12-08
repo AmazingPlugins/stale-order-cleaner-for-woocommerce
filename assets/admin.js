@@ -13,6 +13,7 @@
       $('#soc-btn-scan').on('click', $.proxy(this.scan, this));
       $('#soc-btn-delete').on('click', $.proxy(this.deleteOrders, this));
       $('#soc-btn-export').on('click', $.proxy(this.exportCsv, this));
+      $('#soc-btn-stop').on('click', $.proxy(this.stopRun, this));
       $('input[name="soc_mode"]').on('change', $.proxy(this.updateDeleteButton, this));
     },
 
@@ -207,34 +208,98 @@
         return;
       }
 
+      // One run is many small requests. The server fixes the age line on the first one; the page sends it back,
+      // with the running totals, so every batch works on the same set of orders.
+      this.run = { mode: mode, filters: filters, cutoff: 0, trashed: 0, deleted: 0, skipped: 0, last: null, stop: false };
       this.setLoading(socData.i18n.deleting);
-      $('#soc-btn-delete').prop('disabled', true);
-
-      $.post(socData.ajaxUrl, {
-        action: 'soc_delete',
-        mode: mode,
-        statuses: filters.statuses,
-        age_days: filters.ageDays,
-        nonce: socData.nonce
-      }, $.proxy(this.onDeleteComplete, this)).fail($.proxy(this.onError, this));
+      $('#soc-btn-delete, #soc-btn-scan, #soc-btn-export').prop('disabled', true);
+      $('#soc-btn-stop').prop('hidden', false).prop('disabled', false);
+      this.runBatch();
     },
 
-    onDeleteComplete: function (response) {
-      this.clearLoading();
+    runBatch: function () {
+      var run = this.run;
+      var request = {
+        action: 'soc_delete',
+        mode: run.mode,
+        statuses: run.filters.statuses,
+        age_days: run.filters.ageDays,
+        trashed: run.trashed,
+        deleted: run.deleted,
+        skipped: run.skipped,
+        nonce: socData.nonce
+      };
+      if (run.cutoff) {
+        request.cutoff = run.cutoff;
+      }
+      $.post(socData.ajaxUrl, request, $.proxy(this.onBatchComplete, this)).fail($.proxy(this.onBatchFailed, this));
+    },
+
+    onBatchComplete: function (response) {
+      var run = this.run;
 
       if (!response.success) {
+        this.endRun();
         this.showError(response.data.message || socData.i18n.error);
         return;
       }
 
-      // Show what happened, refresh the summary cards (server-rendered markup), and make the next action need a new scan.
+      var data = response.data;
+      run.last = data;
+      run.cutoff = data.cutoff;
+      run.trashed = data.trashed;
+      run.deleted = data.deleted;
+      run.skipped = data.skipped;
+
+      // Keep the summary cards current after every batch.
+      $('#soc-cards').html(data.cards);
+
+      if (data.done) {
+        this.endRun();
+        this.showResult(data.i18n.done, data.stalled ? 'soc-result-error' : 'soc-result-success');
+        return;
+      }
+
+      if (run.stop) {
+        this.endRun();
+        this.showResult(data.i18n.stopped, 'soc-result-success');
+        return;
+      }
+
+      this.showResult(data.i18n.progress, 'soc-result-success');
+      this.runBatch();
+    },
+
+    // A request failed part-way through. Say what was done and what is left instead of starting over.
+    onBatchFailed: function () {
+      var last = this.run && this.run.last;
+      this.endRun();
+      this.showError(last ? socData.i18n.error + ' ' + last.i18n.stopped : socData.i18n.error);
+    },
+
+    stopRun: function () {
+      if (this.run) {
+        this.run.stop = true;
+        $('#soc-btn-stop').prop('disabled', true);
+        this.showResult(socData.i18n.stopping, 'soc-result-success');
+      }
+    },
+
+    // The run is over (finished, stopped or failed): the old scan no longer describes the store, so a new scan is needed.
+    endRun: function () {
+      this.clearLoading();
       this.lastScan = null;
-      $('#soc-cards').html(response.data.cards);
+      this.run = null;
       $('#soc-order-list').empty();
-      $('#soc-results').show();
-      $('#soc-results-table').empty().append($('<div class="soc-result-success">').text(response.data.i18n.done));
+      $('#soc-btn-stop').prop('hidden', true);
+      $('#soc-btn-scan').prop('disabled', false);
       $('#soc-btn-delete').prop('disabled', true).text(socData.i18n.deleteIdle);
       $('#soc-btn-export').prop('disabled', true);
+    },
+
+    showResult: function (message, cssClass) {
+      $('#soc-results').show();
+      $('#soc-results-table').empty().append($('<div>').addClass(cssClass).text(message));
     },
 
     showError: function (message) {
