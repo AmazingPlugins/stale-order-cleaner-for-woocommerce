@@ -2,7 +2,7 @@
 /**
  * Tests for a site that has the trash turned off (EMPTY_TRASH_DAYS is 0).
  *
- * These only run when the suite is started with SOC_TEST_TRASH_DAYS=0, because a PHP constant cannot be
+ * These only run when the suite is started with SOCLEAN_TEST_TRASH_DAYS=0, because a PHP constant cannot be
  * changed once it is set. `composer test` runs them.
  *
  * @package StaleOrderCleaner
@@ -18,7 +18,7 @@ class Test_Trash_Off extends TestCase {
 	/**
 	 * Admin.
 	 *
-	 * @var SOC_Admin
+	 * @var Soclean_Admin
 	 */
 	private $admin;
 
@@ -28,19 +28,19 @@ class Test_Trash_Off extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		if ( 0 !== EMPTY_TRASH_DAYS ) {
-			$this->markTestSkipped( 'Run with SOC_TEST_TRASH_DAYS=0 to test a site with the trash turned off.' );
+			$this->markTestSkipped( 'Run with SOCLEAN_TEST_TRASH_DAYS=0 to test a site with the trash turned off.' );
 		}
 		WC_Order_Query::reset();
 		WC_Order::reset();
-		$this->admin = new SOC_Admin();
+		$this->admin = new Soclean_Admin();
 	}
 
 	/**
 	 * The trash is reported as unavailable.
 	 */
 	public function test_trash_is_not_available() {
-		$this->assertSame( 0, SOC_Cleaner::trash_days() );
-		$this->assertFalse( SOC_Cleaner::trash_available() );
+		$this->assertSame( 0, Soclean_Cleaner::trash_days() );
+		$this->assertFalse( Soclean_Cleaner::trash_available() );
 	}
 
 	/**
@@ -50,7 +50,7 @@ class Test_Trash_Off extends TestCase {
 		$order                  = new WC_Order( 1 );
 		WC_Order_Query::$orders = array( $order );
 
-		$result = ( new SOC_Cleaner() )->delete_orders( array( 'wc-pending' ), 0, false, true );
+		$result = ( new Soclean_Cleaner() )->delete_orders( array( 'wc-pending' ), 0, false, true );
 
 		$this->assertSame( array( 'deleted' => 0, 'trashed' => 0, 'skipped' => 0, 'total' => 0 ), $result );
 		$this->assertSame( 0, WC_Order_Query::$queries, 'No query ran' );
@@ -64,7 +64,7 @@ class Test_Trash_Off extends TestCase {
 	public function test_dry_run_still_counts() {
 		WC_Order_Query::$orders = array( new WC_Order( 1 ), new WC_Order( 2 ) );
 
-		$result = ( new SOC_Cleaner() )->delete_orders( array( 'wc-pending' ), 0, true, true );
+		$result = ( new Soclean_Cleaner() )->delete_orders( array( 'wc-pending' ), 0, true, true );
 
 		$this->assertSame( 2, $result['total'] );
 	}
@@ -79,8 +79,8 @@ class Test_Trash_Off extends TestCase {
 
 		try {
 			$this->admin->ajax_delete();
-			$this->fail( 'Expected SOC_Test_Exit exception' );
-		} catch ( SOC_Test_Exit $e ) {
+			$this->fail( 'Expected Soclean_Test_Exit exception' );
+		} catch ( Soclean_Test_Exit $e ) {
 			$data = $e->get_data();
 		}
 
@@ -100,8 +100,8 @@ class Test_Trash_Off extends TestCase {
 
 		try {
 			$this->admin->ajax_delete();
-			$this->fail( 'Expected SOC_Test_Exit exception' );
-		} catch ( SOC_Test_Exit $e ) {
+			$this->fail( 'Expected Soclean_Test_Exit exception' );
+		} catch ( Soclean_Test_Exit $e ) {
 			$data = $e->get_data();
 		}
 
@@ -116,7 +116,7 @@ class Test_Trash_Off extends TestCase {
 		$order = new WC_Order( 1 );
 		WC_Order_Query::$orders = array( $order );
 
-		$result = ( new SOC_Cleaner() )->process_batch( array( 'wc-pending' ), time(), true, 10 );
+		$result = ( new Soclean_Cleaner() )->process_batch( array( 'wc-pending' ), time(), true, 10 );
 
 		$this->assertSame( array( 'trashed' => 0, 'deleted' => 0, 'failed' => 0, 'remaining' => 0, 'stalled' => false ), $result );
 		$this->assertSame( 'pending', $order->get_status() );

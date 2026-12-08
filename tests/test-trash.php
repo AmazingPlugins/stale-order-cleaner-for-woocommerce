@@ -15,14 +15,14 @@ class Test_Trash extends TestCase {
 	/**
 	 * Cleaner.
 	 *
-	 * @var SOC_Cleaner
+	 * @var Soclean_Cleaner
 	 */
 	private $cleaner;
 
 	/**
 	 * Admin.
 	 *
-	 * @var SOC_Admin
+	 * @var Soclean_Admin
 	 */
 	private $admin;
 
@@ -36,15 +36,15 @@ class Test_Trash extends TestCase {
 		}
 		WC_Order_Query::reset();
 		WC_Order::reset();
-		$this->cleaner = new SOC_Cleaner();
-		$this->admin   = new SOC_Admin();
+		$this->cleaner = new Soclean_Cleaner();
+		$this->admin   = new Soclean_Admin();
 	}
 
 	/**
 	 * Tear down.
 	 */
 	protected function tearDown(): void {
-		unset( $GLOBALS['soc_test_nonce_ok'], $GLOBALS['soc_test_can'] );
+		unset( $GLOBALS['soclean_test_nonce_ok'], $GLOBALS['soclean_test_can'] );
 		WC_Order::reset();
 		parent::tearDown();
 	}
@@ -75,18 +75,18 @@ class Test_Trash extends TestCase {
 	private function call_ajax( $method ) {
 		try {
 			$this->admin->$method();
-		} catch ( SOC_Test_Exit $e ) {
+		} catch ( Soclean_Test_Exit $e ) {
 			return $e->get_data();
 		}
-		$this->fail( 'Expected SOC_Test_Exit exception' );
+		$this->fail( 'Expected Soclean_Test_Exit exception' );
 	}
 
 	/**
 	 * The trash is on by default, with WordPress's 30 days.
 	 */
 	public function test_trash_is_available_by_default() {
-		$this->assertSame( 30, SOC_Cleaner::trash_days() );
-		$this->assertTrue( SOC_Cleaner::trash_available() );
+		$this->assertSame( 30, Soclean_Cleaner::trash_days() );
+		$this->assertTrue( Soclean_Cleaner::trash_available() );
 	}
 
 	/**
@@ -307,7 +307,7 @@ class Test_Trash extends TestCase {
 		$this->assertSame( 0, $data['data']['deleted'] );
 		$this->assertStringContainsString( '2 orders moved to the trash.', $data['data']['i18n']['done'] );
 		$this->assertStringContainsString( 'Restore them from WooCommerce > Orders > Trash within 30 days', $data['data']['i18n']['done'] );
-		$this->assertStringContainsString( 'soc-card', $data['data']['cards'] );
+		$this->assertStringContainsString( 'soclean-card', $data['data']['cards'] );
 		foreach ( $orders as $order ) {
 			$this->assertSame( 'trash', $order->get_status() );
 		}

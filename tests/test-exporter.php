@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for SOC_Exporter.
+ * Tests for Soclean_Exporter.
  *
  * @package StaleOrderCleaner
  */
@@ -15,7 +15,7 @@ class Test_Exporter extends TestCase {
 	/**
 	 * Exporter under test.
 	 *
-	 * @var SOC_Exporter
+	 * @var Soclean_Exporter
 	 */
 	private $exporter;
 
@@ -25,7 +25,7 @@ class Test_Exporter extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		WC_Order_Query::reset();
-		$this->exporter = new SOC_Exporter();
+		$this->exporter = new Soclean_Exporter();
 	}
 
 	/**
@@ -117,11 +117,11 @@ class Test_Exporter extends TestCase {
 	 */
 	public function test_export_clears_runtime_cache_after_each_batch() {
 		WC_Order_Query::$orders           = $this->make_orders( 10 );
-		$GLOBALS['soc_test_cache_flushes'] = 0;
+		$GLOBALS['soclean_test_cache_flushes'] = 0;
 
 		$this->export( array( 'wc-pending' ), 4 );
 
-		$this->assertSame( 3, $GLOBALS['soc_test_cache_flushes'] );
+		$this->assertSame( 3, $GLOBALS['soclean_test_cache_flushes'] );
 	}
 
 	/**
@@ -129,14 +129,14 @@ class Test_Exporter extends TestCase {
 	 */
 	public function test_export_skips_flush_when_object_cache_does_not_support_it() {
 		WC_Order_Query::$orders                = $this->make_orders( 10 );
-		$GLOBALS['soc_test_cache_flushes']     = 0;
-		$GLOBALS['soc_test_cache_supports']    = false;
+		$GLOBALS['soclean_test_cache_flushes']     = 0;
+		$GLOBALS['soclean_test_cache_supports']    = false;
 
 		list( , $written ) = $this->export( array( 'wc-pending' ), 4 );
-		unset( $GLOBALS['soc_test_cache_supports'] );
+		unset( $GLOBALS['soclean_test_cache_supports'] );
 
 		$this->assertSame( 10, $written, 'The export still completes' );
-		$this->assertSame( 0, $GLOBALS['soc_test_cache_flushes'] );
+		$this->assertSame( 0, $GLOBALS['soclean_test_cache_flushes'] );
 	}
 
 	/**
@@ -175,7 +175,7 @@ class Test_Exporter extends TestCase {
 	 * @param string $expected Safe text.
 	 */
 	public function test_safe_cell( $input, $expected ) {
-		$this->assertSame( $expected, SOC_Exporter::safe_cell( $input ) );
+		$this->assertSame( $expected, Soclean_Exporter::safe_cell( $input ) );
 	}
 
 	/**

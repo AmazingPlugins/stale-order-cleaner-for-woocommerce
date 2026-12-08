@@ -1,24 +1,24 @@
 /* Stale Order Cleaner Admin Styles */
 
-.soc-wrap {
+.soclean-wrap {
   max-width: 960px;
 }
 
-.soc-subtitle {
+.soclean-subtitle {
   color: #646970;
   font-size: 14px;
   margin-bottom: 24px;
 }
 
 /* Cards */
-.soc-cards {
+.soclean-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
   margin-bottom: 32px;
 }
 
-.soc-card {
+.soclean-card {
   background: #fff;
   border: 1px solid #c3c4c7;
   border-radius: 6px;
@@ -27,31 +27,31 @@
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
 }
 
-.soc-card-total {
+.soclean-card-total {
   border-left: 4px solid #2271b1;
 }
 
-.soc-card-pending {
+.soclean-card-pending {
   border-left: 4px solid #f0ad4e;
 }
 
-.soc-card-failed {
+.soclean-card-failed {
   border-left: 4px solid #d63638;
 }
 
-.soc-card-cancelled {
+.soclean-card-cancelled {
   border-left: 4px solid #787c82;
 }
 
-.soc-card-draft {
+.soclean-card-draft {
   border-left: 4px solid #8c8f94;
 }
 
-.soc-card-trash {
+.soclean-card-trash {
   border-left: 4px solid #646970;
 }
 
-.soc-card-number {
+.soclean-card-number {
   display: block;
   font-size: 28px;
   font-weight: 600;
@@ -59,7 +59,7 @@
   color: #1d2327;
 }
 
-.soc-card-label {
+.soclean-card-label {
   display: block;
   font-size: 12px;
   color: #646970;
@@ -69,7 +69,7 @@
 }
 
 /* Scan box */
-.soc-scan-box {
+.soclean-scan-box {
   background: #fff;
   border: 1px solid #c3c4c7;
   border-radius: 6px;
@@ -78,13 +78,13 @@
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
 }
 
-.soc-scan-box h2 {
+.soclean-scan-box h2 {
   margin-top: 0;
   font-size: 16px;
   font-weight: 600;
 }
 
-.soc-filters {
+.soclean-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
@@ -92,19 +92,19 @@
   margin-bottom: 16px;
 }
 
-.soc-filter-group {
+.soclean-filter-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.soc-filter-group > strong {
+.soclean-filter-group > strong {
   font-size: 13px;
   color: #50575e;
   margin-bottom: 2px;
 }
 
-.soc-checkbox {
+.soclean-checkbox {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -112,43 +112,43 @@
   cursor: pointer;
 }
 
-.soc-checkbox input[type="checkbox"] {
+.soclean-checkbox input[type="checkbox"] {
   margin: 0;
 }
 
-.soc-actions {
+.soclean-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 
-.soc-btn-scan {
+.soclean-btn-scan {
   min-width: 130px;
 }
 
-.soc-btn-delete {
+.soclean-btn-delete {
   min-width: 130px;
   white-space: normal;
   height: auto;
 }
 
 /* Loading */
-.soc-loading {
+.soclean-loading {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 12px 0;
 }
 
-.soc-loading .spinner {
+.soclean-loading .spinner {
   float: none;
   margin: 0;
   visibility: visible;
 }
 
 /* Results */
-.soc-results {
+.soclean-results {
   background: #fff;
   border: 1px solid #c3c4c7;
   border-radius: 6px;
@@ -156,13 +156,13 @@
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
 }
 
-.soc-results h2 {
+.soclean-results h2 {
   margin-top: 0;
   font-size: 16px;
   font-weight: 600;
 }
 
-.soc-result-success {
+.soclean-result-success {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -175,7 +175,7 @@
   color: #1a7a2e;
 }
 
-.soc-result-empty {
+.soclean-result-empty {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -187,7 +187,7 @@
   color: #50575e;
 }
 
-.soc-result-error {
+.soclean-result-error {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -200,56 +200,56 @@
 }
 
 /* Order list */
-.soc-order-list {
+.soclean-order-list {
   margin-top: 16px;
 }
 
-.soc-table th,
-.soc-table td {
+.soclean-table th,
+.soclean-table td {
   vertical-align: middle;
 }
 
-.soc-pager {
+.soclean-pager {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-top: 12px;
 }
 
-.soc-pager-label {
+.soclean-pager-label {
   font-size: 13px;
   color: #50575e;
 }
 
 @media (max-width: 600px) {
-  .soc-order-list {
+  .soclean-order-list {
     overflow-x: auto;
   }
 }
 
 /* Delete mode */
-.soc-mode {
+.soclean-mode {
   margin: 0 0 16px;
   padding: 0;
   border: 0;
 }
 
-.soc-mode legend {
+.soclean-mode legend {
   padding: 0;
   margin-bottom: 6px;
   font-size: 13px;
   color: #50575e;
 }
 
-.soc-radio {
+.soclean-radio {
   display: block;
   margin-bottom: 4px;
   font-size: 13px;
   cursor: pointer;
 }
 
-.soc-mode-note {
+.soclean-mode-note {
   margin: 6px 0 0;
 }
 
-.soc-btn-stop[hidden] { display: none; }
+.soclean-btn-stop[hidden] { display: none; }

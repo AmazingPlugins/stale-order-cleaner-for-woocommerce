@@ -10,34 +10,34 @@
     },
 
     bindEvents: function () {
-      $('#soc-btn-scan').on('click', $.proxy(this.scan, this));
-      $('#soc-btn-delete').on('click', $.proxy(this.deleteOrders, this));
-      $('#soc-btn-export').on('click', $.proxy(this.exportCsv, this));
-      $('#soc-btn-stop').on('click', $.proxy(this.stopRun, this));
-      $('input[name="soc_mode"]').on('change', $.proxy(this.updateDeleteButton, this));
+      $('#soclean-btn-scan').on('click', $.proxy(this.scan, this));
+      $('#soclean-btn-delete').on('click', $.proxy(this.deleteOrders, this));
+      $('#soclean-btn-export').on('click', $.proxy(this.exportCsv, this));
+      $('#soclean-btn-stop').on('click', $.proxy(this.stopRun, this));
+      $('input[name="soclean_mode"]').on('change', $.proxy(this.updateDeleteButton, this));
     },
 
     getFilters: function () {
       var statuses = [];
-      $('input[name="soc_statuses[]"]:checked').each(function () {
+      $('input[name="soclean_statuses[]"]:checked').each(function () {
         statuses.push($(this).val());
       });
-      var ageDays = parseInt($('#soc-age').val(), 10) || 0;
+      var ageDays = parseInt($('#soclean-age').val(), 10) || 0;
       return { statuses: statuses, ageDays: ageDays };
     },
 
     setLoading: function (text) {
-      $('#soc-loading').show();
-      $('#soc-loading-text').text(text || '');
-      $('#soc-btn-scan').prop('disabled', true);
-      $('#soc-btn-delete').prop('disabled', true);
-      $('#soc-btn-export').prop('disabled', true);
+      $('#soclean-loading').show();
+      $('#soclean-loading-text').text(text || '');
+      $('#soclean-btn-scan').prop('disabled', true);
+      $('#soclean-btn-delete').prop('disabled', true);
+      $('#soclean-btn-export').prop('disabled', true);
     },
 
     clearLoading: function () {
-      $('#soc-loading').hide();
-      $('#soc-loading-text').text('');
-      $('#soc-btn-scan').prop('disabled', false);
+      $('#soclean-loading').hide();
+      $('#soclean-loading-text').text('');
+      $('#soclean-btn-scan').prop('disabled', false);
     },
 
     scan: function () {
@@ -48,11 +48,11 @@
       }
 
       this.setLoading('Scanning...');
-      $('#soc-results').hide();
-      $('#soc-order-list').empty();
+      $('#soclean-results').hide();
+      $('#soclean-order-list').empty();
 
       $.post(socData.ajaxUrl, {
-        action: 'soc_scan',
+        action: 'soclean_scan',
         statuses: filters.statuses,
         age_days: filters.ageDays,
         nonce: socData.nonce
@@ -72,25 +72,25 @@
 
       if (data.total > 0) {
         var filters = this.getFilters();
-        $box.addClass('soc-result-success').text(data.i18n.found);
+        $box.addClass('soclean-result-success').text(data.i18n.found);
         this.lastScan = data;
-        $('#soc-btn-delete').data('filters', filters);
+        $('#soclean-btn-delete').data('filters', filters);
         this.updateDeleteButton();
-        $('#soc-btn-export').prop('disabled', false).data('filters', filters);
+        $('#soclean-btn-export').prop('disabled', false).data('filters', filters);
         this.loadList(1, filters);
       } else {
         this.lastScan = null;
-        $box.addClass('soc-result-empty').text(data.i18n.none);
-        $('#soc-btn-delete').prop('disabled', true);
-        $('#soc-btn-export').prop('disabled', true);
+        $box.addClass('soclean-result-empty').text(data.i18n.none);
+        $('#soclean-btn-delete').prop('disabled', true);
+        $('#soclean-btn-export').prop('disabled', true);
       }
 
-      $('#soc-results').show();
-      $('#soc-results-table').empty().append($box);
+      $('#soclean-results').show();
+      $('#soclean-results-table').empty().append($box);
     },
 
     getMode: function () {
-      return $('input[name="soc_mode"]:checked').val() || 'delete';
+      return $('input[name="soclean_mode"]:checked').val() || 'delete';
     },
 
     // The button says what it will do for the chosen mode: move to the trash, or delete for good.
@@ -99,7 +99,7 @@
       if (!data) {
         return;
       }
-      var $btn = $('#soc-btn-delete');
+      var $btn = $('#soclean-btn-delete');
       if (this.getMode() === 'trash') {
         $btn.text(data.i18n.trashLabel).prop('disabled', data.trashable === 0);
       } else {
@@ -109,36 +109,36 @@
 
     loadList: function (page, filters) {
       var self = this;
-      var $list = $('#soc-order-list');
+      var $list = $('#soclean-order-list');
       $list.empty().append($('<p>').text(socData.i18n.loadingList));
 
       $.post(socData.ajaxUrl, {
-        action: 'soc_list',
+        action: 'soclean_list',
         statuses: filters.statuses,
         age_days: filters.ageDays,
         page: page,
         nonce: socData.nonce
       }, function (response) {
         if (!response.success) {
-          $list.empty().append($('<div class="soc-result-error">').text(response.data.message || socData.i18n.error));
+          $list.empty().append($('<div class="soclean-result-error">').text(response.data.message || socData.i18n.error));
           return;
         }
         self.renderList(response.data, filters);
       }).fail(function () {
-        $list.empty().append($('<div class="soc-result-error">').text(socData.i18n.error));
+        $list.empty().append($('<div class="soclean-result-error">').text(socData.i18n.error));
       });
     },
 
     renderList: function (data, filters) {
       var self = this;
       var i18n = socData.i18n;
-      var $list = $('#soc-order-list').empty();
+      var $list = $('#soclean-order-list').empty();
 
       if (!data.rows.length) {
         return;
       }
 
-      var $table = $('<table class="widefat striped soc-table">');
+      var $table = $('<table class="widefat striped soclean-table">');
       var $head = $('<tr>');
       [i18n.colOrder, i18n.colDate, i18n.colStatus, i18n.colCustomer, i18n.colTotal].forEach(function (label) {
         $head.append($('<th scope="col">').text(label));
@@ -163,25 +163,25 @@
       $list.append($table);
 
       if (data.pages > 1) {
-        var $nav = $('<div class="soc-pager">');
+        var $nav = $('<div class="soclean-pager">');
         var $prev = $('<button type="button" class="button">').text(i18n.previous).prop('disabled', data.page <= 1);
         var $next = $('<button type="button" class="button">').text(i18n.next).prop('disabled', data.page >= data.pages);
         $prev.on('click', function () { self.loadList(data.page - 1, filters); });
         $next.on('click', function () { self.loadList(data.page + 1, filters); });
-        $nav.append($prev).append($('<span class="soc-pager-label">').text(data.label)).append($next);
+        $nav.append($prev).append($('<span class="soclean-pager-label">').text(data.label)).append($next);
         $list.append($nav);
       }
     },
 
     exportCsv: function () {
-      var filters = $('#soc-btn-export').data('filters');
+      var filters = $('#soclean-btn-export').data('filters');
       if (!filters || filters.statuses.length === 0) {
         return;
       }
 
       // A plain form POST, so the browser saves the streamed file. The filters are the ones used for the last scan.
       var $form = $('<form method="post" style="display:none">').attr('action', socData.exportUrl);
-      $form.append($('<input type="hidden" name="action" value="soc_export">'));
+      $form.append($('<input type="hidden" name="action" value="soclean_export">'));
       $form.append($('<input type="hidden" name="nonce">').val(socData.nonce));
       $form.append($('<input type="hidden" name="age_days">').val(filters.ageDays));
       filters.statuses.forEach(function (status) {
@@ -202,7 +202,7 @@
         return;
       }
 
-      var filters = $('#soc-btn-delete').data('filters') || this.getFilters();
+      var filters = $('#soclean-btn-delete').data('filters') || this.getFilters();
       if (filters.statuses.length === 0) {
         alert(socData.i18n.emptyFilter);
         return;
@@ -212,15 +212,15 @@
       // with the running totals, so every batch works on the same set of orders.
       this.run = { mode: mode, filters: filters, cutoff: 0, trashed: 0, deleted: 0, skipped: 0, last: null, stop: false };
       this.setLoading(socData.i18n.deleting);
-      $('#soc-btn-delete, #soc-btn-scan, #soc-btn-export').prop('disabled', true);
-      $('#soc-btn-stop').prop('hidden', false).prop('disabled', false);
+      $('#soclean-btn-delete, #soclean-btn-scan, #soclean-btn-export').prop('disabled', true);
+      $('#soclean-btn-stop').prop('hidden', false).prop('disabled', false);
       this.runBatch();
     },
 
     runBatch: function () {
       var run = this.run;
       var request = {
-        action: 'soc_delete',
+        action: 'soclean_delete',
         mode: run.mode,
         statuses: run.filters.statuses,
         age_days: run.filters.ageDays,
@@ -252,21 +252,21 @@
       run.skipped = data.skipped;
 
       // Keep the summary cards current after every batch.
-      $('#soc-cards').html(data.cards);
+      $('#soclean-cards').html(data.cards);
 
       if (data.done) {
         this.endRun();
-        this.showResult(data.i18n.done, data.stalled ? 'soc-result-error' : 'soc-result-success');
+        this.showResult(data.i18n.done, data.stalled ? 'soclean-result-error' : 'soclean-result-success');
         return;
       }
 
       if (run.stop) {
         this.endRun();
-        this.showResult(data.i18n.stopped, 'soc-result-success');
+        this.showResult(data.i18n.stopped, 'soclean-result-success');
         return;
       }
 
-      this.showResult(data.i18n.progress, 'soc-result-success');
+      this.showResult(data.i18n.progress, 'soclean-result-success');
       this.runBatch();
     },
 
@@ -280,8 +280,8 @@
     stopRun: function () {
       if (this.run) {
         this.run.stop = true;
-        $('#soc-btn-stop').prop('disabled', true);
-        this.showResult(socData.i18n.stopping, 'soc-result-success');
+        $('#soclean-btn-stop').prop('disabled', true);
+        this.showResult(socData.i18n.stopping, 'soclean-result-success');
       }
     },
 
@@ -290,21 +290,21 @@
       this.clearLoading();
       this.lastScan = null;
       this.run = null;
-      $('#soc-order-list').empty();
-      $('#soc-btn-stop').prop('hidden', true);
-      $('#soc-btn-scan').prop('disabled', false);
-      $('#soc-btn-delete').prop('disabled', true).text(socData.i18n.deleteIdle);
-      $('#soc-btn-export').prop('disabled', true);
+      $('#soclean-order-list').empty();
+      $('#soclean-btn-stop').prop('hidden', true);
+      $('#soclean-btn-scan').prop('disabled', false);
+      $('#soclean-btn-delete').prop('disabled', true).text(socData.i18n.deleteIdle);
+      $('#soclean-btn-export').prop('disabled', true);
     },
 
     showResult: function (message, cssClass) {
-      $('#soc-results').show();
-      $('#soc-results-table').empty().append($('<div>').addClass(cssClass).text(message));
+      $('#soclean-results').show();
+      $('#soclean-results-table').empty().append($('<div>').addClass(cssClass).text(message));
     },
 
     showError: function (message) {
-      $('#soc-results').show();
-      $('#soc-results-table').empty().append($('<div class="soc-result-error">').text(message));
+      $('#soclean-results').show();
+      $('#soclean-results-table').empty().append($('<div class="soclean-result-error">').text(message));
     },
 
     onError: function () {
@@ -314,7 +314,7 @@
 
     refreshCards: function () {
       $.post(socData.ajaxUrl, {
-        action: 'soc_scan',
+        action: 'soclean_scan',
         statuses: Object.keys(socData.statusLabels || {}),
         age_days: 0,
         nonce: socData.nonce

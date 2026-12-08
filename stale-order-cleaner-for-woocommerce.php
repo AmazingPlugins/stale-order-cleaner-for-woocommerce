@@ -1,15 +1,14 @@
 <?php
 /**
  * Plugin Name: Stale Order Cleaner for WooCommerce
- * Plugin URI:  https://amazingplugins.com/plugins/stale-order-cleaner/
+ * Plugin URI:  https://amazingplugins.com/plugins/stale-order-cleaner-for-woocommerce/
  * Description: Find and delete stale WooCommerce orders - pending, failed, cancelled, draft, and trashed - in one click. Declutter your orders table.
- * Version:     1.2.0
+ * Version:     1.3.0
  * Author:      AmazingPlugins
  * Author URI:  https://amazingplugins.com
  * License:     GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: stale-order-cleaner
- * Domain Path: /languages
+ * Text Domain: stale-order-cleaner-for-woocommerce
  * Requires Plugins: woocommerce
  * Requires PHP: 7.4
  * WC requires at least: 7.0
@@ -38,7 +37,7 @@ final class Stale_Order_Cleaner {
 	/**
 	 * Plugin version.
 	 */
-	const VERSION = '1.2.0';
+	const VERSION = '1.3.0';
 
 	/**
 	 * Plugin file.
@@ -90,14 +89,14 @@ final class Stale_Order_Cleaner {
 	 * Define plugin constants.
 	 */
 	private function define_constants() {
-		if ( ! defined( 'SOC_PLUGIN_DIR' ) ) {
-			define( 'SOC_PLUGIN_DIR', plugin_dir_path( self::FILE ) );
+		if ( ! defined( 'SOCLEAN_PLUGIN_DIR' ) ) {
+			define( 'SOCLEAN_PLUGIN_DIR', plugin_dir_path( self::FILE ) );
 		}
-		if ( ! defined( 'SOC_PLUGIN_URL' ) ) {
-			define( 'SOC_PLUGIN_URL', plugin_dir_url( self::FILE ) );
+		if ( ! defined( 'SOCLEAN_PLUGIN_URL' ) ) {
+			define( 'SOCLEAN_PLUGIN_URL', plugin_dir_url( self::FILE ) );
 		}
-		if ( ! defined( 'SOC_VERSION' ) ) {
-			define( 'SOC_VERSION', self::VERSION );
+		if ( ! defined( 'SOCLEAN_VERSION' ) ) {
+			define( 'SOCLEAN_VERSION', self::VERSION );
 		}
 	}
 
@@ -105,30 +104,17 @@ final class Stale_Order_Cleaner {
 	 * Include required files.
 	 */
 	private function includes() {
-		require_once SOC_PLUGIN_DIR . 'includes/class-cleaner.php';
-		require_once SOC_PLUGIN_DIR . 'includes/class-exporter.php';
-		require_once SOC_PLUGIN_DIR . 'includes/class-admin.php';
+		require_once SOCLEAN_PLUGIN_DIR . 'includes/class-cleaner.php';
+		require_once SOCLEAN_PLUGIN_DIR . 'includes/class-exporter.php';
+		require_once SOCLEAN_PLUGIN_DIR . 'includes/class-admin.php';
 	}
 
 	/**
 	 * Initialize hooks.
 	 */
 	private function init_hooks() {
-		add_action( 'init', array( $this, 'load_textdomain' ) );
-
-		$admin = new SOC_Admin();
+		$admin = new Soclean_Admin();
 		$admin->init();
-	}
-
-	/**
-	 * Load plugin text domain.
-	 */
-	public function load_textdomain() {
-		load_plugin_textdomain(
-			'stale-order-cleaner',
-			false,
-			dirname( plugin_basename( self::FILE ) ) . '/languages'
-		);
 	}
 
 	/**
@@ -138,8 +124,8 @@ final class Stale_Order_Cleaner {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			deactivate_plugins( plugin_basename( self::FILE ) );
 			wp_die(
-				esc_html__( 'WooCommerce must be installed and active to use Stale Order Cleaner.', 'stale-order-cleaner' ),
-				esc_html__( 'Plugin Activation Error', 'stale-order-cleaner' ),
+				esc_html__( 'WooCommerce must be installed and active to use Stale Order Cleaner.', 'stale-order-cleaner-for-woocommerce' ),
+				esc_html__( 'Plugin Activation Error', 'stale-order-cleaner-for-woocommerce' ),
 				array( 'back_link' => true )
 			);
 		}

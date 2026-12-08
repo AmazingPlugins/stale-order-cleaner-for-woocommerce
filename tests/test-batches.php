@@ -15,14 +15,14 @@ class Test_Batches extends TestCase {
 	/**
 	 * Cleaner.
 	 *
-	 * @var SOC_Cleaner
+	 * @var Soclean_Cleaner
 	 */
 	private $cleaner;
 
 	/**
 	 * Admin.
 	 *
-	 * @var SOC_Admin
+	 * @var Soclean_Admin
 	 */
 	private $admin;
 
@@ -34,17 +34,17 @@ class Test_Batches extends TestCase {
 		WC_Order_Query::reset();
 		WC_Order::reset();
 		WC_Order_Query::$filter_by_status = true;
-		$this->cleaner                    = new SOC_Cleaner();
-		$this->admin                      = new SOC_Admin();
-		$GLOBALS['soc_test_nonce_ok']     = true;
-		$GLOBALS['soc_test_can']          = true;
+		$this->cleaner                    = new Soclean_Cleaner();
+		$this->admin                      = new Soclean_Admin();
+		$GLOBALS['soclean_test_nonce_ok']     = true;
+		$GLOBALS['soclean_test_can']          = true;
 	}
 
 	/**
 	 * Tear down.
 	 */
 	protected function tearDown(): void {
-		unset( $GLOBALS['soc_test_nonce_ok'], $GLOBALS['soc_test_can'] );
+		unset( $GLOBALS['soclean_test_nonce_ok'], $GLOBALS['soclean_test_can'] );
 		WC_Order::reset();
 		$_POST = array();
 		parent::tearDown();
@@ -81,10 +81,10 @@ class Test_Batches extends TestCase {
 		$_POST = array_merge( array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'x' ), $post );
 		try {
 			$this->admin->ajax_delete();
-		} catch ( SOC_Test_Exit $e ) {
+		} catch ( Soclean_Test_Exit $e ) {
 			return $e->get_data();
 		}
-		$this->fail( 'Expected SOC_Test_Exit exception' );
+		$this->fail( 'Expected Soclean_Test_Exit exception' );
 	}
 
 	/**
@@ -125,7 +125,7 @@ class Test_Batches extends TestCase {
 		$this->make_orders( 250 );
 
 		$big = $this->cleaner->process_batch( array( 'wc-pending' ), time(), false, 99999 );
-		$this->assertSame( SOC_Cleaner::MAX_BATCH_SIZE, $big['deleted'] );
+		$this->assertSame( Soclean_Cleaner::MAX_BATCH_SIZE, $big['deleted'] );
 		$this->assertSame( 50, $big['remaining'] );
 
 		$small = $this->cleaner->process_batch( array( 'wc-pending' ), time(), false, 0 );
@@ -206,13 +206,13 @@ class Test_Batches extends TestCase {
 	public function test_run_cutoff() {
 		$now = time();
 
-		$first = SOC_Cleaner::run_cutoff( 30, 0 );
+		$first = Soclean_Cleaner::run_cutoff( 30, 0 );
 		$this->assertEqualsWithDelta( $now - 30 * DAY_IN_SECONDS, $first, 2 );
 
-		$this->assertSame( $first - 500, SOC_Cleaner::run_cutoff( 30, $first - 500 ), 'An earlier line from the run start is kept' );
-		$this->assertEqualsWithDelta( $first, SOC_Cleaner::run_cutoff( 30, $now + 99999 ), 2, 'A later line is pulled back to the age filter' );
-		$this->assertEqualsWithDelta( $now, SOC_Cleaner::run_cutoff( 0, 0 ), 2, 'No age filter means "created before the run started"' );
-		$this->assertSame( $now - 100, SOC_Cleaner::run_cutoff( 0, $now - 100 ) );
+		$this->assertSame( $first - 500, Soclean_Cleaner::run_cutoff( 30, $first - 500 ), 'An earlier line from the run start is kept' );
+		$this->assertEqualsWithDelta( $first, Soclean_Cleaner::run_cutoff( 30, $now + 99999 ), 2, 'A later line is pulled back to the age filter' );
+		$this->assertEqualsWithDelta( $now, Soclean_Cleaner::run_cutoff( 0, 0 ), 2, 'No age filter means "created before the run started"' );
+		$this->assertSame( $now - 100, Soclean_Cleaner::run_cutoff( 0, $now - 100 ) );
 	}
 
 	/**
@@ -231,7 +231,7 @@ class Test_Batches extends TestCase {
 		$this->assertGreaterThan( 0, $d['cutoff'] );
 		$this->assertSame( '2 orders deleted so far, 3 left…', $d['i18n']['progress'] );
 		$this->assertStringContainsString( '3 matching orders are still waiting. Run a new scan to see them.', $d['i18n']['stopped'] );
-		$this->assertStringContainsString( 'soc-card', $d['cards'] );
+		$this->assertStringContainsString( 'soclean-card', $d['cards'] );
 	}
 
 	/**
