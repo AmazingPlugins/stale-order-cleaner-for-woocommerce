@@ -3,7 +3,7 @@
  * Plugin Name: Stale Order Cleaner for WooCommerce
  * Plugin URI:  https://amazingplugins.com/plugins/stale-order-cleaner/
  * Description: Find and delete stale WooCommerce orders - pending, failed, cancelled, draft, and trashed - in one click. Declutter your orders table.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      AmazingPlugins
  * Author URI:  https://amazingplugins.com
  * License:     GPL v2 or later
@@ -38,7 +38,7 @@ final class Stale_Order_Cleaner {
 	/**
 	 * Plugin version.
 	 */
-	const VERSION = '1.0.0';
+	const VERSION = '1.0.1';
 
 	/**
 	 * Plugin file.
