@@ -35,6 +35,7 @@ class SOC_Admin {
 		add_action( 'wp_ajax_soc_scan', array( $this, 'ajax_scan' ) );
 		add_action( 'wp_ajax_soc_list', array( $this, 'ajax_list' ) );
 		add_action( 'wp_ajax_soc_delete', array( $this, 'ajax_delete' ) );
+		add_action( 'admin_post_soc_export', array( $this, 'handle_export' ) );
 	}
 
 	/**
@@ -80,9 +81,10 @@ class SOC_Admin {
 			'soc-admin',
 			'socData',
 			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'soc_nonce' ),
-				'i18n'    => array(
+				'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+				'exportUrl' => admin_url( 'admin-post.php' ),
+				'nonce'     => wp_create_nonce( 'soc_nonce' ),
+				'i18n'      => array(
 					/* translators: %d number of orders */
 					'confirmDelete' => esc_html__( 'Are you sure you want to permanently delete %d orders? This cannot be undone.', 'stale-order-cleaner' ),
 					'loadingList'   => esc_html__( 'Loading orders…', 'stale-order-cleaner' ),
@@ -144,6 +146,9 @@ class SOC_Admin {
 				<div class="soc-actions">
 					<button type="button" class="button soc-btn-scan" id="soc-btn-scan">
 						<?php echo esc_html__( 'Scan Orders', 'stale-order-cleaner' ); ?>
+					</button>
+					<button type="button" class="button soc-btn-export" id="soc-btn-export" disabled>
+						<?php echo esc_html__( 'Export CSV', 'stale-order-cleaner' ); ?>
 					</button>
 					<button type="button" class="button button-primary soc-btn-delete" id="soc-btn-delete" disabled>
 						<?php echo esc_html__( 'Delete matching orders', 'stale-order-cleaner' ); ?>
@@ -267,6 +272,54 @@ class SOC_Admin {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Download the matching orders as a CSV file.
+	 *
+	 * Sent as a form POST to admin-post.php so the browser saves the file. Same nonce
+	 * and capability as the AJAX actions. The file has no email, phone or address.
+	 */
+	public function handle_export() {
+		$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
+
+		if ( ! wp_verify_nonce( $nonce, 'soc_nonce' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'stale-order-cleaner' ), '', array( 'response' => 403 ) );
+		}
+
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'stale-order-cleaner' ), '', array( 'response' => 403 ) );
+		}
+
+		$raw      = isset( $_POST['statuses'] ) ? wp_unslash( $_POST['statuses'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below.
+		$statuses = is_array( $raw ) ? array_map( 'sanitize_text_field', $raw ) : array();
+		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
+
+		if ( empty( $statuses ) ) {
+			wp_die( esc_html__( 'Select at least one order status.', 'stale-order-cleaner' ), '', array( 'response' => 400 ) );
+		}
+
+		$exporter = new SOC_Exporter( $this->cleaner );
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $exporter->filename() . '"' );
+		header( 'X-Content-Type-Options: nosniff' );
+
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 0 );
+		}
+
+		$out = fopen( 'php://output', 'w' );
+		fwrite( $out, "\xEF\xBB\xBF" ); // UTF-8 byte order mark, so Excel reads accents correctly.
+		$exporter->write( $out, $statuses, $age_days );
+		fclose( $out );
+
+		exit;
 	}
 
 	/**

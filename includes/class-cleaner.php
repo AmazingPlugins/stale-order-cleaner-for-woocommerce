@@ -86,15 +86,44 @@ class SOC_Cleaner {
 	 * @return array{rows: array<int, array<string, mixed>>, total: int, pages: int, page: int}
 	 */
 	public function list_orders( array $statuses, $age_days = 0, $page = 1, $per_page = self::LIST_PER_PAGE ) {
+		$per_page = min( 100, (int) $per_page );
+		$result   = $this->get_page( $statuses, $age_days, $page, $per_page );
+
+		$rows = array();
+		foreach ( $result['orders'] as $order ) {
+			$rows[] = $this->format_row( $order );
+		}
+
+		return array(
+			'rows'  => $rows,
+			'total' => $result['total'],
+			'pages' => $result['pages'],
+			'page'  => $result['page'],
+		);
+	}
+
+	/**
+	 * Get one page of matching order objects. Read-only.
+	 *
+	 * One paginated query, so only the requested page is loaded. Used by the list and the CSV export.
+	 *
+	 * @param string[] $statuses List of statuses (with wc- prefix). Others are ignored.
+	 * @param int      $age_days Only orders older than this many days. 0 = all.
+	 * @param int      $page     Page number, starting at 1.
+	 * @param int      $per_page Orders per page, 1 to 500.
+	 *
+	 * @return array{orders: WC_Order[], total: int, pages: int, page: int}
+	 */
+	public function get_page( array $statuses, $age_days = 0, $page = 1, $per_page = self::LIST_PER_PAGE ) {
 		$page     = max( 1, (int) $page );
-		$per_page = max( 1, min( 100, (int) $per_page ) );
+		$per_page = max( 1, min( 500, (int) $per_page ) );
 		$statuses = array_values( array_intersect( $statuses, self::STALE_STATUSES ) );
 
 		$empty = array(
-			'rows'  => array(),
-			'total' => 0,
-			'pages' => 0,
-			'page'  => $page,
+			'orders' => array(),
+			'total'  => 0,
+			'pages'  => 0,
+			'page'   => $page,
 		);
 
 		if ( empty( $statuses ) ) {
@@ -116,19 +145,31 @@ class SOC_Cleaner {
 			return $empty;
 		}
 
-		$rows = array();
-		foreach ( $results->orders as $order ) {
-			if ( is_a( $order, 'WC_Order' ) ) {
-				$rows[] = $this->format_row( $order );
-			}
-		}
-
 		return array(
-			'rows'  => $rows,
-			'total' => (int) $results->total,
-			'pages' => (int) $results->max_num_pages,
-			'page'  => $page,
+			'orders' => array_values( array_filter(
+				$results->orders,
+				static function ( $order ) {
+					return is_a( $order, 'WC_Order' );
+				}
+			) ),
+			'total'  => (int) $results->total,
+			'pages'  => (int) $results->max_num_pages,
+			'page'   => $page,
 		);
+	}
+
+	/**
+	 * Get the label for an order's status.
+	 *
+	 * @param WC_Order $order Order.
+	 *
+	 * @return string
+	 */
+	public function status_label( $order ) {
+		$status = $order->get_status();
+		$key    = 'checkout-draft' === $status ? 'wc-draft' : 'wc-' . $status;
+
+		return isset( self::STATUS_LABELS[ $key ] ) ? self::STATUS_LABELS[ $key ] : $status;
 	}
 
 	/**
@@ -140,15 +181,13 @@ class SOC_Cleaner {
 	 */
 	private function format_row( $order ) {
 		$created = $order->get_date_created();
-		$status  = $order->get_status();
-		$key     = 'checkout-draft' === $status ? 'wc-draft' : 'wc-' . $status;
 		$name    = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
 
 		return array(
 			'id'       => (int) $order->get_id(),
 			'number'   => (string) $order->get_order_number(),
 			'date'     => $created ? $created->date_i18n( get_option( 'date_format' ) ) : '',
-			'status'   => isset( self::STATUS_LABELS[ $key ] ) ? self::STATUS_LABELS[ $key ] : $status,
+			'status'   => $this->status_label( $order ),
 			'total'    => html_entity_decode( wp_strip_all_tags( $order->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' ),
 			'customer' => $name,
 			'edit_url' => $order->get_edit_order_url(),

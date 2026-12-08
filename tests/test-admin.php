@@ -258,4 +258,65 @@ class Test_Admin extends TestCase {
 		}
 		$this->assertSame( 0, WC_Order_Query::$queries, 'No query may run without the capability' );
 	}
+
+	/**
+	 * The export button is on the page, off until a scan finds orders.
+	 */
+	public function test_render_page_has_disabled_export_button() {
+		ob_start();
+		$this->admin->render_page();
+		$output = ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/id="soc-btn-export"[^>]*disabled/', $output );
+	}
+
+	/**
+	 * The export refuses a bad nonce and runs no query.
+	 */
+	public function test_export_rejects_bad_nonce() {
+		$GLOBALS['soc_test_nonce_ok'] = false;
+		$_POST                        = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'bad' );
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'Security check failed.' );
+
+		try {
+			$this->admin->handle_export();
+		} finally {
+			$this->assertSame( 0, WC_Order_Query::$queries );
+		}
+	}
+
+	/**
+	 * The export refuses a user without manage_woocommerce and runs no query.
+	 */
+	public function test_export_rejects_missing_capability() {
+		$GLOBALS['soc_test_can'] = false;
+		$_POST                   = array( 'statuses' => array( 'wc-pending' ), 'age_days' => 0, 'nonce' => 'x' );
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'You do not have permission to do this.' );
+
+		try {
+			$this->admin->handle_export();
+		} finally {
+			$this->assertSame( 0, WC_Order_Query::$queries );
+		}
+	}
+
+	/**
+	 * The export needs at least one status, and a string instead of a list is not accepted.
+	 */
+	public function test_export_requires_statuses() {
+		foreach ( array( array(), 'wc-pending' ) as $statuses ) {
+			$_POST = array( 'statuses' => $statuses, 'age_days' => 0, 'nonce' => 'x' );
+			try {
+				$this->admin->handle_export();
+				$this->fail( 'Expected wp_die' );
+			} catch ( RuntimeException $e ) {
+				$this->assertSame( 'Select at least one order status.', $e->getMessage() );
+			}
+		}
+		$this->assertSame( 0, WC_Order_Query::$queries );
+	}
 }
