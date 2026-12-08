@@ -96,6 +96,7 @@ class SOC_Admin {
 					'colTotal'      => esc_html__( 'Total', 'stale-order-cleaner' ),
 					'noCustomer'    => esc_html__( 'No name', 'stale-order-cleaner' ),
 					'deleting'      => esc_html__( 'Deleting…', 'stale-order-cleaner' ),
+					'stopping'      => esc_html__( 'Stopping after this batch…', 'stale-order-cleaner' ),
 					'error'         => esc_html__( 'Something went wrong. Please try again.', 'stale-order-cleaner' ),
 					'emptyFilter'   => esc_html__( 'Select at least one order status to scan.', 'stale-order-cleaner' ),
 				),
@@ -182,6 +183,9 @@ class SOC_Admin {
 					</button>
 					<button type="button" class="button button-primary soc-btn-delete" id="soc-btn-delete" disabled>
 						<?php echo esc_html__( 'Delete matching orders', 'stale-order-cleaner' ); ?>
+					</button>
+					<button type="button" class="button soc-btn-stop" id="soc-btn-stop" hidden>
+						<?php echo esc_html__( 'Stop after this batch', 'stale-order-cleaner' ); ?>
 					</button>
 				</div>
 			</div>
@@ -332,17 +336,73 @@ class SOC_Admin {
 			wp_send_json_error( array( 'message' => __( 'The trash is turned off on this site (EMPTY_TRASH_DAYS is 0), so orders cannot be moved there. Nothing was changed. Choose "Delete permanently" or turn the trash on in wp-config.php.', 'stale-order-cleaner' ) ) );
 		}
 
-		$result = $this->cleaner->delete_orders( $statuses, $age_days, false, $to_trash );
+		// One request handles one batch. The page repeats the request until nothing is left, sending back the
+		// age line and the running totals. The first request has no age line yet.
+		$run_cutoff = isset( $_POST['cutoff'] ) ? absint( $_POST['cutoff'] ) : 0;
+		$first      = 0 === $run_cutoff;
+		$cutoff     = SOC_Cleaner::run_cutoff( $age_days, $run_cutoff );
+		$batch_size = isset( $_POST['batch_size'] ) ? absint( $_POST['batch_size'] ) : SOC_Cleaner::BATCH_SIZE;
 
+		$trashed_so_far = isset( $_POST['trashed'] ) ? absint( $_POST['trashed'] ) : 0;
+		$deleted_so_far = isset( $_POST['deleted'] ) ? absint( $_POST['deleted'] ) : 0;
+		$skipped        = isset( $_POST['skipped'] ) ? absint( $_POST['skipped'] ) : 0;
+
+		// Orders already in the trash cannot be trashed again. Count them once, before this run moves anything,
+		// so orders the run puts in the trash are not counted as "already there".
+		if ( $first && $to_trash && in_array( 'wc-trash', $statuses, true ) ) {
+			$skipped = $this->cleaner->count_matching( array( 'wc-trash' ), $cutoff );
+		}
+
+		$batch = $this->cleaner->process_batch( $statuses, $cutoff, $to_trash, $batch_size );
+
+		$trashed   = $trashed_so_far + $batch['trashed'];
+		$deleted   = $deleted_so_far + $batch['deleted'];
+		$remaining = $batch['remaining'];
+		$finished  = 0 === $remaining || $batch['stalled'];
+
+		ob_start();
+		$this->render_cards();
+
+		wp_send_json_success(
+			array(
+				'trashed'   => $trashed,
+				'deleted'   => $deleted,
+				'skipped'   => $skipped,
+				'remaining' => $remaining,
+				'cutoff'    => $cutoff,
+				'done'      => $finished,
+				'stalled'   => $batch['stalled'],
+				'cards'     => ob_get_clean(),
+				'i18n'      => $this->run_messages( $to_trash, $trashed, $deleted, $skipped, $remaining, $batch['stalled'] ),
+			)
+		);
+	}
+
+	/**
+	 * The messages for a delete or trash run, for every way the page may need to end or report it.
+	 *
+	 * `done` is the final message, `progress` is shown between batches, and `stopped` is shown when the run ends
+	 * early (the Stop button, or a failed request) while orders are still waiting.
+	 *
+	 * @param bool $to_trash  Trash mode.
+	 * @param int  $trashed   Orders moved to the trash so far in the run.
+	 * @param int  $deleted   Orders deleted for good so far in the run.
+	 * @param int  $skipped   Orders that were already in the trash and left alone.
+	 * @param int  $remaining Orders still matching.
+	 * @param bool $stalled   Whether the last batch made no progress.
+	 *
+	 * @return array<string, string>
+	 */
+	private function run_messages( $to_trash, $trashed, $deleted, $skipped, $remaining, $stalled ) {
 		if ( $to_trash ) {
 			$parts = array();
 
-			if ( $result['trashed'] > 0 ) {
+			if ( $trashed > 0 ) {
 				$days    = SOC_Cleaner::trash_days();
 				$parts[] = sprintf(
 					/* translators: %d number of orders */
-					_n( '%d order moved to the trash.', '%d orders moved to the trash.', $result['trashed'], 'stale-order-cleaner' ),
-					$result['trashed']
+					_n( '%d order moved to the trash.', '%d orders moved to the trash.', $trashed, 'stale-order-cleaner' ),
+					$trashed
 				);
 				$parts[] = sprintf(
 					/* translators: %d number of days */
@@ -353,35 +413,58 @@ class SOC_Admin {
 				$parts[] = __( 'No orders were moved to the trash.', 'stale-order-cleaner' );
 			}
 
-			if ( $result['skipped'] > 0 ) {
-				$parts[] = $this->already_in_trash_note( $result['skipped'] );
+			if ( $skipped > 0 ) {
+				$parts[] = $this->already_in_trash_note( $skipped );
 			}
 
-			if ( $result['deleted'] > 0 ) {
+			if ( $deleted > 0 ) {
 				$parts[] = sprintf(
 					/* translators: %d number of orders */
-					_n( '%d order could not be moved to the trash and was deleted permanently.', '%d orders could not be moved to the trash and were deleted permanently.', $result['deleted'], 'stale-order-cleaner' ),
-					$result['deleted']
+					_n( '%d order could not be moved to the trash and was deleted permanently.', '%d orders could not be moved to the trash and were deleted permanently.', $deleted, 'stale-order-cleaner' ),
+					$deleted
 				);
 			}
 
 			$done = implode( ' ', $parts );
+
+			$progress = sprintf(
+				/* translators: 1: orders moved so far, 2: orders still waiting */
+				_n( '%1$d order moved to the trash so far, %2$d left…', '%1$d orders moved to the trash so far, %2$d left…', $trashed, 'stale-order-cleaner' ),
+				$trashed,
+				$remaining
+			);
 		} else {
 			/* translators: %d number of orders deleted */
-			$done = sprintf( _n( '%d order deleted.', '%d orders deleted.', $result['deleted'], 'stale-order-cleaner' ), $result['deleted'] );
+			$done = sprintf( _n( '%d order deleted.', '%d orders deleted.', $deleted, 'stale-order-cleaner' ), $deleted );
+
+			$progress = sprintf(
+				/* translators: 1: orders deleted so far, 2: orders still waiting */
+				_n( '%1$d order deleted so far, %2$d left…', '%1$d orders deleted so far, %2$d left…', $deleted, 'stale-order-cleaner' ),
+				$deleted,
+				$remaining
+			);
 		}
 
-		ob_start();
-		$this->render_cards();
+		$waiting = sprintf(
+			/* translators: %d number of orders */
+			_n( '%d matching order is still waiting. Run a new scan to see it.', '%d matching orders are still waiting. Run a new scan to see them.', $remaining, 'stale-order-cleaner' ),
+			$remaining
+		);
 
-		wp_send_json_success(
-			array(
-				'deleted' => $result['deleted'],
-				'trashed' => $result['trashed'],
-				'skipped' => $result['skipped'],
-				'cards'   => ob_get_clean(),
-				'i18n'    => array( 'done' => $done ),
-			)
+		$stopped = $done . ' ' . $waiting;
+
+		if ( $stalled ) {
+			$done = $done . ' ' . sprintf(
+				/* translators: %d number of orders */
+				_n( 'Stopped: %d order could not be handled, so the run ended instead of repeating. Check the order in WooCommerce.', 'Stopped: %d orders could not be handled, so the run ended instead of repeating. Check the orders in WooCommerce.', $remaining, 'stale-order-cleaner' ),
+				$remaining
+			);
+		}
+
+		return array(
+			'done'     => $done,
+			'progress' => $progress,
+			'stopped'  => $stopped,
 		);
 	}
 

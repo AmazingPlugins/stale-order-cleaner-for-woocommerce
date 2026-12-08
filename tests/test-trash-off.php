@@ -110,6 +110,20 @@ class Test_Trash_Off extends TestCase {
 	}
 
 	/**
+	 * A batch in trash mode changes nothing when the trash is off.
+	 */
+	public function test_batch_refuses_trash_mode() {
+		$order = new WC_Order( 1 );
+		WC_Order_Query::$orders = array( $order );
+
+		$result = ( new SOC_Cleaner() )->process_batch( array( 'wc-pending' ), time(), true, 10 );
+
+		$this->assertSame( array( 'trashed' => 0, 'deleted' => 0, 'failed' => 0, 'remaining' => 0, 'stalled' => false ), $result );
+		$this->assertSame( 'pending', $order->get_status() );
+		$this->assertArrayHasKey( 1, WC_Order::$registry );
+	}
+
+	/**
 	 * The page turns the trash option off, selects permanent delete, and says why.
 	 */
 	public function test_page_disables_trash_option() {

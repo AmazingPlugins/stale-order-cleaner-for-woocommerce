@@ -251,3 +251,5 @@
 .soc-mode-note {
   margin: 6px 0 0;
 }
+
+.soc-btn-stop[hidden] { display: none; }

@@ -40,6 +40,20 @@ class SOC_Cleaner {
 	const LIST_PER_PAGE = 25;
 
 	/**
+	 * Orders handled per request when moving to the trash or deleting.
+	 *
+	 * @var int
+	 */
+	const BATCH_SIZE = 100;
+
+	/**
+	 * Largest batch a request may ask for.
+	 *
+	 * @var int
+	 */
+	const MAX_BATCH_SIZE = 200;
+
+	/**
 	 * Get a count of stale orders grouped by status.
 	 *
 	 * @param int $age_days Only count orders older than this many days. 0 = all.
@@ -308,6 +322,169 @@ class SOC_Cleaner {
 		}
 
 		return compact( 'deleted', 'trashed', 'skipped', 'total' );
+	}
+
+	/**
+	 * The age line for one run, as a timestamp: orders created before it match.
+	 *
+	 * A run is many requests. The line is fixed when the run starts and sent back with every request, so an order
+	 * that grows old enough halfway through, or a new order a customer places meanwhile, is never picked up. With no
+	 * age filter the line is "now", so orders placed after the run began are left alone. A client cannot move the
+	 * line later than the age filter allows.
+	 *
+	 * @param int $age_days    Minimum age in days. 0 = no age filter.
+	 * @param int $run_cutoff  The line the run started with, or 0 on the first request.
+	 *
+	 * @return int
+	 */
+	public static function run_cutoff( $age_days, $run_cutoff = 0 ) {
+		$now   = time();
+		$limit = $age_days > 0 ? $now - (int) $age_days * DAY_IN_SECONDS : $now;
+		$given = (int) $run_cutoff;
+
+		return ( $given > 0 && $given < $limit ) ? $given : $limit;
+	}
+
+	/**
+	 * Count the orders in the given statuses created before the cutoff.
+	 *
+	 * @param string[] $statuses Statuses (with wc- prefix).
+	 * @param int      $cutoff   Timestamp from run_cutoff().
+	 *
+	 * @return int
+	 */
+	public function count_matching( array $statuses, $cutoff ) {
+		$statuses = array_values( array_intersect( $statuses, self::STALE_STATUSES ) );
+		if ( empty( $statuses ) ) {
+			return 0;
+		}
+
+		$args             = $this->batch_query_args( $statuses, $cutoff );
+		$args['limit']    = 1;
+		$args['paginate'] = true;
+
+		$results = ( new WC_Order_Query( $args ) )->get_orders();
+
+		return isset( $results->total ) ? (int) $results->total : 0;
+	}
+
+	/**
+	 * Move one batch of matching orders to the trash, or delete them for good.
+	 *
+	 * Ids only come out of the query and each order is loaded, handled and dropped from memory in turn, so a store
+	 * with tens of thousands of stale orders is processed in many small requests instead of one big one.
+	 * Orders already in the trash are never touched in trash mode.
+	 *
+	 * @param string[] $statuses   Statuses (with wc- prefix).
+	 * @param int      $cutoff     Timestamp from run_cutoff().
+	 * @param bool     $to_trash   True to move to the trash, false to delete permanently.
+	 * @param int      $batch_size Orders to handle in this call, 1 to MAX_BATCH_SIZE.
+	 *
+	 * @return array{trashed: int, deleted: int, failed: int, remaining: int, stalled: bool} `failed` is orders still
+	 *               in place after the attempt. `remaining` is the count that still matches. `stalled` is true when the
+	 *               batch made no progress while orders remain, so the caller must stop instead of looping.
+	 */
+	public function process_batch( array $statuses, $cutoff, $to_trash, $batch_size = self::BATCH_SIZE ) {
+		$result = array(
+			'trashed'   => 0,
+			'deleted'   => 0,
+			'failed'    => 0,
+			'remaining' => 0,
+			'stalled'   => false,
+		);
+
+		// Never turn a "move to trash" request into a permanent delete because the trash is off.
+		if ( $to_trash && ! self::trash_available() ) {
+			return $result;
+		}
+
+		$batch_size = max( 1, min( self::MAX_BATCH_SIZE, (int) $batch_size ) );
+		$statuses   = array_values( array_unique( array_intersect( $statuses, self::STALE_STATUSES ) ) );
+		if ( $to_trash ) {
+			$statuses = array_values( array_diff( $statuses, array( 'wc-trash' ) ) );
+		}
+		if ( empty( $statuses ) ) {
+			return $result;
+		}
+
+		$before = $this->count_matching( $statuses, $cutoff );
+
+		$args          = $this->batch_query_args( $statuses, $cutoff );
+		$args['limit'] = $batch_size;
+		$ids           = ( new WC_Order_Query( $args ) )->get_orders();
+		$ids           = is_array( $ids ) ? $ids : array();
+
+		foreach ( $ids as $id ) {
+			$order = wc_get_order( $id );
+			if ( ! is_a( $order, 'WC_Order' ) ) {
+				continue;
+			}
+
+			if ( ! $to_trash ) {
+				$order->delete( true ); // Force delete (not trash).
+				++$result['deleted'];
+				continue;
+			}
+
+			// Check where the order ended up. If something else made the removal permanent, say so.
+			$order->delete( false );
+			$after = wc_get_order( $id );
+
+			if ( ! $after ) {
+				++$result['deleted'];
+			} elseif ( 'trash' === $after->get_status() ) {
+				++$result['trashed'];
+			} else {
+				++$result['failed'];
+			}
+		}
+
+		$this->free_memory();
+
+		$result['remaining'] = $this->count_matching( $statuses, $cutoff );
+		$result['stalled']   = $result['remaining'] > 0 && $result['remaining'] >= $before;
+
+		return $result;
+	}
+
+	/**
+	 * Query args for the ids of the orders in the given statuses created before the cutoff, oldest first.
+	 *
+	 * @param string[] $statuses Statuses (with wc- prefix).
+	 * @param int      $cutoff   Timestamp. Orders created before it match.
+	 *
+	 * @return array
+	 */
+	private function batch_query_args( array $statuses, $cutoff ) {
+		$args = array(
+			'status'  => array_map( array( $this, 'map_status' ), $statuses ),
+			'return'  => 'ids',
+			// Date alone is not unique (bulk-created orders share a timestamp), so add the id for a stable order.
+			'orderby' => 'date ID',
+			'order'   => 'ASC',
+		);
+
+		if ( $cutoff > 0 ) {
+			$args['date_created'] = '<' . (int) $cutoff;
+		}
+
+		if ( $this->is_hpos_enabled() ) {
+			$args['hpos'] = true;
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Drop the orders WooCommerce cached while loading a batch, so memory does not grow with the run.
+	 *
+	 * Persistent caches such as Redis are not touched. An object cache that cannot flush its runtime cache is
+	 * skipped, because calling it anyway makes WordPress log a notice.
+	 */
+	private function free_memory() {
+		if ( function_exists( 'wp_cache_flush_runtime' ) && function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+		}
 	}
 
 	/**
