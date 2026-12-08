@@ -4,7 +4,7 @@ Tags: woocommerce, orders, cleanup, pending, failed, cancelled, delete orders
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,10 @@ No. This plugin is and will remain 100% free.
 1. The Stale Order Cleaner admin page showing summary cards and scan controls.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fix: a request with a malformed status list (a single value or a nested list instead of a list of statuses) is now answered with "Select at least one order status" instead of a PHP error.
+* Fix: with the trash turned off (EMPTY_TRASH_DAYS is 0) the disabled "Move to the trash" option no longer says "can be restored for 0 day".
 
 = 1.1.0 =
 * New: move to the trash. Matching orders can be moved to the WooCommerce trash (the default) and restored from WooCommerce > Orders > Trash, or deleted permanently. Orders already in the trash are reported and left as they are. If the trash is off (EMPTY_TRASH_DAYS is 0) the option is disabled and a trash request is refused without changing anything.
