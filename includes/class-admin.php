@@ -229,7 +229,10 @@ class Soclean_Admin {
 	 * AJAX: scan for matching orders (dry run).
 	 */
 	public function ajax_scan() {
-		$this->verify_request();
+		if ( ! check_ajax_referer( 'soclean_nonce', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'stale-order-cleaner-for-woocommerce' ) ) );
+		}
+		$this->require_capability();
 
 		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
@@ -286,7 +289,10 @@ class Soclean_Admin {
 	 * AJAX: one page of the orders that match the filters (read-only).
 	 */
 	public function ajax_list() {
-		$this->verify_request();
+		if ( ! check_ajax_referer( 'soclean_nonce', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'stale-order-cleaner-for-woocommerce' ) ) );
+		}
+		$this->require_capability();
 
 		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
@@ -314,7 +320,10 @@ class Soclean_Admin {
 	 * AJAX: delete matching orders.
 	 */
 	public function ajax_delete() {
-		$this->verify_request();
+		if ( ! check_ajax_referer( 'soclean_nonce', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'stale-order-cleaner-for-woocommerce' ) ) );
+		}
+		$this->require_capability();
 
 		$statuses = $this->request_statuses();
 		$age_days = isset( $_POST['age_days'] ) ? absint( $_POST['age_days'] ) : 0;
@@ -558,13 +567,9 @@ class Soclean_Admin {
 	}
 
 	/**
-	 * Verify AJAX nonce and permissions.
+	 * Stop an AJAX request from a user who may not manage WooCommerce. Each handler checks the nonce itself first.
 	 */
-	private function verify_request() {
-		if ( ! check_ajax_referer( 'soclean_nonce', 'nonce', false ) ) {
-			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'stale-order-cleaner-for-woocommerce' ) ) );
-		}
-
+	private function require_capability() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'stale-order-cleaner-for-woocommerce' ) ) );
 		}
