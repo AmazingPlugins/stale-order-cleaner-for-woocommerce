@@ -148,13 +148,18 @@ class SOC_Admin {
 					<label class="soc-radio">
 						<input type="radio" name="soc_mode" value="trash" <?php checked( $trash_ok ); ?> <?php disabled( ! $trash_ok ); ?>>
 						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: %d number of days the trash is kept */
-								_n( 'Move to the trash (can be restored for %d day)', 'Move to the trash (can be restored for %d days)', max( 1, SOC_Cleaner::trash_days() ), 'stale-order-cleaner' ),
-								SOC_Cleaner::trash_days()
-							)
-						);
+						if ( $trash_ok ) {
+							echo esc_html(
+								sprintf(
+									/* translators: %d number of days the trash is kept */
+									_n( 'Move to the trash (can be restored for %d day)', 'Move to the trash (can be restored for %d days)', SOC_Cleaner::trash_days(), 'stale-order-cleaner' ),
+									SOC_Cleaner::trash_days()
+								)
+							);
+						} else {
+							// No days to promise when the trash is off.
+							echo esc_html__( 'Move to the trash', 'stale-order-cleaner' );
+						}
 						?>
 					</label>
 					<label class="soc-radio">

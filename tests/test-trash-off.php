@@ -120,5 +120,7 @@ class Test_Trash_Off extends TestCase {
 		$this->assertMatchesRegularExpression( '/value="trash"[^>]*disabled/', $output );
 		$this->assertMatchesRegularExpression( '/value="delete"[^>]*checked/', $output );
 		$this->assertStringContainsString( 'EMPTY_TRASH_DAYS is 0', $output );
+		// No promise of "0 days" next to the disabled option.
+		$this->assertStringNotContainsString( 'can be restored for', $output );
 	}
 }
