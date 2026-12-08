@@ -125,6 +125,21 @@ class Test_Exporter extends TestCase {
 	}
 
 	/**
+	 * An object cache that cannot flush its runtime cache is left alone, so no notice can reach the file.
+	 */
+	public function test_export_skips_flush_when_object_cache_does_not_support_it() {
+		WC_Order_Query::$orders                = $this->make_orders( 10 );
+		$GLOBALS['soc_test_cache_flushes']     = 0;
+		$GLOBALS['soc_test_cache_supports']    = false;
+
+		list( , $written ) = $this->export( array( 'wc-pending' ), 4 );
+		unset( $GLOBALS['soc_test_cache_supports'] );
+
+		$this->assertSame( 10, $written, 'The export still completes' );
+		$this->assertSame( 0, $GLOBALS['soc_test_cache_flushes'] );
+	}
+
+	/**
 	 * Statuses that are not stale export nothing and run no query.
 	 */
 	public function test_export_ignores_non_stale_statuses() {

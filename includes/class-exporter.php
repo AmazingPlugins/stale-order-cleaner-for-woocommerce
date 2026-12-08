@@ -92,14 +92,24 @@ class SOC_Exporter {
 			++$page;
 			unset( $batch );
 
-			// WooCommerce keeps every order it loads in the in-memory object cache. Without this, memory grows with
-			// every batch and a large export runs out of it. Persistent caches such as Redis are not touched.
-			if ( function_exists( 'wp_cache_flush_runtime' ) ) {
-				wp_cache_flush_runtime();
-			}
+			$this->free_memory();
 		} while ( $page <= $pages );
 
 		return $written;
+	}
+
+	/**
+	 * Drop the orders WooCommerce cached while loading a batch.
+	 *
+	 * WooCommerce keeps every order it loads in the in-memory object cache. Without this, memory grows with
+	 * every batch and a large export runs out of it. Persistent caches such as Redis are not touched. An object
+	 * cache that cannot flush its runtime cache is skipped: calling it anyway makes WordPress log a notice,
+	 * and a notice printed during the download would end up inside the CSV.
+	 */
+	private function free_memory() {
+		if ( function_exists( 'wp_cache_flush_runtime' ) && function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+		}
 	}
 
 	/**

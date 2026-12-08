@@ -93,6 +93,12 @@ if ( ! function_exists( 'wp_cache_flush_runtime' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_cache_supports' ) ) {
+	function wp_cache_supports( $feature ) {
+		return ! isset( $GLOBALS['soc_test_cache_supports'] ) || $GLOBALS['soc_test_cache_supports'];
+	}
+}
+
 if ( ! function_exists( 'nocache_headers' ) ) {
 	function nocache_headers() {}
 }
