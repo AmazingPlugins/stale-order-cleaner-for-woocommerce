@@ -21,6 +21,7 @@ If you've been running a WooCommerce store for a while, your orders table is pro
 * **Summary dashboard** - See how many stale orders you have, broken down by status, right on the plugin page.
 * **Smart filters** - Filter by order status (Pending, Failed, Cancelled, Draft, Trashed) and minimum age (7, 14, 30, 60, 90, 180, or 365 days).
 * **Dry-run scan** - See how many orders match your filters before deleting anything, with a paged list of the matching orders (number, date, status, customer, total) and a link to each one.
+* **CSV export** - Download the matching orders as a CSV file before you delete them: order number, date, status, total, currency, payment method and customer name. No email address, phone number or street address.
 * **Bulk delete** - Permanently remove matching orders with one click.
 * **Stale statuses only** - Only touches orders in stale statuses. Never touches completed, processing, or on-hold orders.
 * **HPOS compatible** - Works with both legacy WooCommerce order tables and High-Performance Order Storage.
@@ -60,6 +61,10 @@ Yes. It detects HPOS automatically and works with both legacy tables and custom 
 
 When an order is deleted, the order record is removed but the customer account remains intact.
 
+= What does the CSV export contain? =
+
+One row per matching order: order number, date created, status, total, currency, payment method and customer name. It leaves out email addresses, phone numbers and street addresses. It uses the statuses and age from your last scan. Text that a spreadsheet could read as a formula (starting with =, +, - or @) is saved as plain text.
+
 = Is there a premium version? =
 
 No. This plugin is and will remain 100% free.
@@ -72,6 +77,7 @@ No. This plugin is and will remain 100% free.
 
 = Unreleased =
 * New: after a scan, a paged list of the matching orders (order number, date, status, customer name, total) with a link to each order.
+* New: Export CSV button. Downloads the matching orders (order number, date, status, total, currency, payment method, customer name) in batches, so large stores work. No email, phone or address.
 * Improved: scanning and counting no longer load every matching order into memory, so they work on stores with tens of thousands of stale orders. The delete step is unchanged.
 * Changed: the delete button now says how many orders it will delete, and the confirmation prompt repeats the number.
 

@@ -80,6 +80,29 @@ if ( ! function_exists( 'check_ajax_referer' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_verify_nonce' ) ) {
+	function wp_verify_nonce( $nonce, $action = -1 ) {
+		return ( ! isset( $GLOBALS['soc_test_nonce_ok'] ) || $GLOBALS['soc_test_nonce_ok'] ) ? 1 : false;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_flush_runtime' ) ) {
+	function wp_cache_flush_runtime() {
+		$GLOBALS['soc_test_cache_flushes'] = ( $GLOBALS['soc_test_cache_flushes'] ?? 0 ) + 1;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_supports' ) ) {
+	function wp_cache_supports( $feature ) {
+		return ! isset( $GLOBALS['soc_test_cache_supports'] ) || $GLOBALS['soc_test_cache_supports'];
+	}
+}
+
+if ( ! function_exists( 'nocache_headers' ) ) {
+	function nocache_headers() {}
+}
+
 if ( ! function_exists( 'current_user_can' ) ) {
 	function current_user_can( $capability ) {
 		return ! isset( $GLOBALS['soc_test_can'] ) || $GLOBALS['soc_test_can'];
@@ -245,6 +268,9 @@ class WC_Order {
 	public $first = '';
 	public $last = '';
 	public $total_html = '<span class="amount">&#36;10.00</span>';
+	public $total = '10.00';
+	public $currency = 'USD';
+	public $payment = 'Credit card';
 
 	public function __construct( $id = 0 ) {
 		$this->id     = $id;
@@ -276,6 +302,18 @@ class WC_Order {
 		return $this->last;
 	}
 
+	public function get_total() {
+		return $this->total;
+	}
+
+	public function get_currency() {
+		return $this->currency;
+	}
+
+	public function get_payment_method_title() {
+		return $this->payment;
+	}
+
 	public function get_formatted_order_total() {
 		return $this->total_html;
 	}
@@ -295,6 +333,10 @@ class WC_Order {
 class SOC_Test_Date {
 	public function date_i18n( $format = '' ) {
 		return '2026-01-15';
+	}
+
+	public function date( $format = '' ) {
+		return '2026-01-15 09:30:00';
 	}
 }
 

@@ -10,6 +10,7 @@
     bindEvents: function () {
       $('#soc-btn-scan').on('click', $.proxy(this.scan, this));
       $('#soc-btn-delete').on('click', $.proxy(this.deleteOrders, this));
+      $('#soc-btn-export').on('click', $.proxy(this.exportCsv, this));
     },
 
     getFilters: function () {
@@ -26,6 +27,7 @@
       $('#soc-loading-text').text(text || '');
       $('#soc-btn-scan').prop('disabled', true);
       $('#soc-btn-delete').prop('disabled', true);
+      $('#soc-btn-export').prop('disabled', true);
     },
 
     clearLoading: function () {
@@ -72,10 +74,12 @@
           .text(data.i18n.deleteLabel)
           .data('filters', filters)
           .data('total', data.total);
+        $('#soc-btn-export').prop('disabled', false).data('filters', filters);
         this.loadList(1, filters);
       } else {
         $box.addClass('soc-result-empty').text(data.i18n.none);
         $('#soc-btn-delete').prop('disabled', true);
+        $('#soc-btn-export').prop('disabled', true);
       }
 
       $('#soc-results').show();
@@ -146,6 +150,25 @@
         $nav.append($prev).append($('<span class="soc-pager-label">').text(data.label)).append($next);
         $list.append($nav);
       }
+    },
+
+    exportCsv: function () {
+      var filters = $('#soc-btn-export').data('filters');
+      if (!filters || filters.statuses.length === 0) {
+        return;
+      }
+
+      // A plain form POST, so the browser saves the streamed file. The filters are the ones used for the last scan.
+      var $form = $('<form method="post" style="display:none">').attr('action', socData.exportUrl);
+      $form.append($('<input type="hidden" name="action" value="soc_export">'));
+      $form.append($('<input type="hidden" name="nonce">').val(socData.nonce));
+      $form.append($('<input type="hidden" name="age_days">').val(filters.ageDays));
+      filters.statuses.forEach(function (status) {
+        $form.append($('<input type="hidden" name="statuses[]">').val(status));
+      });
+      $('body').append($form);
+      $form.trigger('submit');
+      $form.remove();
     },
 
     deleteOrders: function () {

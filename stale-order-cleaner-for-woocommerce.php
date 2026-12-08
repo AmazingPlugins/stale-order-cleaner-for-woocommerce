@@ -106,6 +106,7 @@ final class Stale_Order_Cleaner {
 	 */
 	private function includes() {
 		require_once SOC_PLUGIN_DIR . 'includes/class-cleaner.php';
+		require_once SOC_PLUGIN_DIR . 'includes/class-exporter.php';
 		require_once SOC_PLUGIN_DIR . 'includes/class-admin.php';
 	}
 
